@@ -1,15 +1,14 @@
 {
   "id": "svart_hull",
-  "navn": "Svart hull-granat",
-  "beskrivelse": "Kast den, og se verden bli slukt av et svart hull.",
+  "navn": "Black Hole Grenade",
+  "beskrivelse": "Throw it and watch a black hole swallow the world. Then it all blows back out.",
   "versjon": "1.0.0",
   "seed": 48213,
   "kode": "svart_hull.SvartHull",
   "klientkode": "svart_hull.klient.SvartHullKlient",
   "gjenstand": {
     "id": "svart_hull_granat",
-    "navn": "Svart hull-granat",
-    "navn_en": "Black Hole Grenade",
+    "navn": "Black Hole Grenade",
     "type": "kastbar",
     "nedkjøling_sek": 8,
     "stabel": 16,

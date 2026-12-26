@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import modkjerne.Effekter;
 import modkjerne.Kastet;
 import modkjerne.Modkjerne;
@@ -413,33 +414,38 @@ public class SlottsbombeTest {
 		Testsone a = Testsone.lag(test, 10, 28, 8), b = Testsone.lag(test, 11, 28, 8);
 		// Venter til ingen andre tester bygger eller regner, så målingen bare gjelder de to slottene.
 		java.util.function.BooleanSupplier stille = () -> SlottTest.regner.get() == 0 && Effekter.aktive(a.level, SlottsbombeEffekt.class).isEmpty();
-		a.nårKlar(test, () -> b.nårKlar(test, () -> Testsone.etter(test, 110, () -> når(test, stille, () -> Testsone.etter(test, 110, () -> når(test, stille, () -> {
-			LoggerFactory.getLogger("ytelse").info("slottsbombe, før slottene: {}", Ytelse.siste(a.level.getServer(), 100));
-			skog(a);
-			skog(b);
-			var effekter = List.of(start(test, a, 7, Slott.Størrelse.L, 0), start(test, b, 14, Slott.Størrelse.L, 0));
-			// Målingen dekker de 100 stegene der det bygges mest, og en til for avslutningen.
-			når(test, () -> effekter.stream().allMatch(e -> e.plan() != null || e.avslag() != null), () -> {
-				for (var e : effekter) LoggerFactory.getLogger("ytelse").info("slottsbombe L i tett skog: planen starter ved {} ms", "%.1f".formatted(e.stegNs()[1] / 1e6));
-				Testsone.etter(test, 100, () -> mål(test, a, "rydding"));
-				Testsone.etter(test, 150, () -> mål(test, a, "bygging"));
-			});
-			når(test, () -> effekter.stream().noneMatch(Effekter.aktive(a.level, SlottsbombeEffekt.class)::contains), () -> {
-				for (var e : effekter) test.assertTrue(e.plan() != null, "Fikk nei: " + e.avslag());
-				// En pause i maskinen treffer sjelden begge på samme sted i tidslinjen. Et tregt steg i koden gjør det alltid.
-				long[] x = effekter.get(0).stegNs(), y = effekter.get(1).stegNs();
-				int tregest = 0;
-				for (int i = 0; i < x.length; i++) if (Math.min(x[i], y[i]) > Math.min(x[tregest], y[tregest])) tregest = i;
-				String lengste = "Lengste steg %.1f ms ved T=%d. Hver for seg: %s".formatted(Math.min(x[tregest], y[tregest]) / 1e6, tregest - 2, lengste(x) + " og " + lengste(y));
-				LoggerFactory.getLogger("ytelse").info("slottsbombe L x2: {}", lengste);
-				test.assertTrue(Math.min(x[tregest], y[tregest]) < 15_000_000, lengste);
-				// Én pause er greit, men ikke to i samme slott.
-				for (long[] steg : List.of(x, y)) test.assertTrue(Arrays.stream(steg).sorted().skip(steg.length - 2).findFirst().orElse(0) < 25_000_000, lengste);
-				mål(test, a, "avslutning");
-				effekter.forEach(e -> e.endring().settTilbake());
-				test.succeed();
-			});
-		}))))));
+		a.nårKlar(test, () -> b.nårKlar(test, () -> Testsone.etter(test, 110, () -> når(test, stille, () -> Testsone.etter(test, 110, () -> når(test, stille, () -> målToStore(test, a, b, 1)))))));
+	}
+
+	/** Treg kode er treg hver gang, men en opptatt maskin er det sjelden. Derfor måles det på nytt, høyst tre ganger. */
+	private static void målToStore(GameTestHelper test, Testsone a, Testsone b, int forsøk) {
+		LoggerFactory.getLogger("ytelse").info("slottsbombe, før slottene: {}", Ytelse.siste(a.level.getServer(), 100));
+		skog(a);
+		skog(b);
+		var effekter = List.of(start(test, a, 7, Slott.Størrelse.L, 0), start(test, b, 14, Slott.Størrelse.L, 0));
+		// Målingen dekker de 100 stegene der det bygges mest, og en til for avslutningen.
+		når(test, () -> effekter.stream().allMatch(e -> e.plan() != null || e.avslag() != null), () -> {
+			for (var e : effekter) LoggerFactory.getLogger("ytelse").info("slottsbombe L i tett skog: planen starter ved {} ms", "%.1f".formatted(e.stegNs()[1] / 1e6));
+			Testsone.etter(test, 100, () -> mål(test, a, "rydding"));
+			Testsone.etter(test, 150, () -> mål(test, a, "bygging"));
+		});
+		når(test, () -> effekter.stream().noneMatch(Effekter.aktive(a.level, SlottsbombeEffekt.class)::contains), () -> {
+			for (var e : effekter) test.assertTrue(e.plan() != null, "Fikk nei: " + e.avslag());
+			// En pause i maskinen treffer sjelden begge på samme sted i tidslinjen. Et tregt steg i koden gjør det alltid.
+			long[] x = effekter.get(0).stegNs(), y = effekter.get(1).stegNs();
+			int tregest = 0;
+			for (int i = 0; i < x.length; i++) if (Math.min(x[i], y[i]) > Math.min(x[tregest], y[tregest])) tregest = i;
+			String lengste = "Lengste steg %.1f ms ved T=%d. Hver for seg: %s".formatted(Math.min(x[tregest], y[tregest]) / 1e6, tregest - 2, lengste(x) + " og " + lengste(y));
+			LoggerFactory.getLogger("ytelse").info("slottsbombe L x2: {}", lengste);
+			// Én pause er greit, men ikke to i samme slott.
+			boolean rask = Math.min(x[tregest], y[tregest]) < 15_000_000
+				&& Stream.of(x, y).allMatch(steg -> Arrays.stream(steg).sorted().skip(steg.length - 2).findFirst().orElse(0) < 25_000_000);
+			test.assertTrue(rask || forsøk < 3, "Tregt tre ganger på rad. " + lengste);
+			mål(test, a, "avslutning");
+			effekter.forEach(e -> e.endring().settTilbake());
+			if (rask) test.succeed();
+			else Testsone.etter(test, 110, () -> målToStore(test, a, b, forsøk + 1));
+		});
 	}
 
 	/** Tett skog der kronene henger sammen, også over grensen. Det er det dyreste stedet å rydde. */

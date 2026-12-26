@@ -9,6 +9,8 @@ public abstract class Effekt {
 	protected ServerLevel level;
 	/** Antall steg siden start. 20 steg er ett sekund. */
 	protected int alder;
+	/** Satt når effekten er avsluttet og ikke endrer noe mer. */
+	boolean ferdig;
 
 	/** Kalles når effekten starter, før første {@link #tikk()}. */
 	protected void start() {}

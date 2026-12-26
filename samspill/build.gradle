@@ -2,7 +2,19 @@
 // Tas bare med når -Psamspill=<id,id,...> er satt. Bruk skriptet samspill.sh.
 plugins { id 'net.fabricmc.fabric-loom' }
 
+// Med -Pmed=sodium,lithium prøves også disse, slik modpakken leveres.
+def med = providers.gradleProperty('med').orNull?.split(',') as List ?: []
+
+repositories {
+	exclusiveContent {
+		forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+		filter { includeGroup 'maven.modrinth' }
+	}
+}
+
 def ider = (project.property('samspill') as String).split(',') as List
+
+evaluationDependsOn(':core')
 
 loom { splitEnvironmentSourceSets() }
 
@@ -22,7 +34,9 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// Kjernen er bare til kompilering. Når spillet kjører, kommer den fra de ferdige filene.
 	gametestCompileOnly project(':core')
+	gametestCompileOnly rootProject.project(':core').sourceSets.client.output
 	gametestRuntimeOnly fileTree(rootProject.file('dist')) { ider.each { include "${it}-*.jar" } }
+	med.each { gametestRuntimeOnly "maven.modrinth:${it}:${project.property(it + '_version')}" }
 }
 
 java {

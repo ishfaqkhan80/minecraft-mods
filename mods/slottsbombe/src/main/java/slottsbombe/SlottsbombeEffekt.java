@@ -331,10 +331,7 @@ public final class SlottsbombeEffekt extends Effekt {
 		for (int n = 1; kanter.hasNext(); n++) {
 			if ((n & 31) == 0 && System.nanoTime() - startet > KANTTID_NS) return false;
 			BlockPos p = kanter.next();
-			if (!level.isLoaded(p) || !erKant(p)) continue;
-			BlockState nå = level.getBlockState(p);
-			nå.updateNeighbourShapes(level, p, 2);
-			level.updateNeighborsAt(p, nå.getBlock());
+			if (erKant(p)) endring.ordne(p);
 		}
 		return true;
 	}

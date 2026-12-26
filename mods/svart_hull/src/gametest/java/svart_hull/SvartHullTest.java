@@ -167,6 +167,59 @@ public class SvartHullTest {
 		});
 	}
 
+	/** Sand raser, og fakler og gjerder mister festet. Alt skal tilbake på plass etter angring. */
+	@GameTest(maxTicks = 2000)
+	public void sandOgFaklerKommerTilbake(GameTestHelper test) {
+		Testsone sone = Testsone.lag(test, 6, 8, 6);
+		sone.nårKlar(test, () -> {
+			BlockPos m = sone.midt;
+			for (int y = 1; y <= 3; y++) sone.level.setBlockAndUpdate(m.above(y), Blocks.SAND.defaultBlockState());
+			sone.level.setBlockAndUpdate(m.above(4), Blocks.TORCH.defaultBlockState());
+			sone.level.setBlockAndUpdate(m.east(2).above(), Blocks.POPPY.defaultBlockState());
+			for (int i = 0; i < 3; i++) sone.level.setBlockAndUpdate(m.west(4 - i).above(), Blocks.OAK_FENCE.defaultBlockState());
+			// Soppblokker som legges uten naboretting, beholder en form spillet ellers ville endret. De skal ikke røres.
+			for (int i = 0; i < 3; i++) sone.level.setBlock(m.offset(i - 1, 1, 3), Blocks.RED_MUSHROOM_BLOCK.defaultBlockState(), 2 | 816);
+			java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> før = new java.util.HashMap<>();
+			for (BlockPos p : BlockPos.betweenClosed(m.offset(-7, -5, -7), m.offset(7, 8, 7))) før.put(p.immutable(), sone.level.getBlockState(p));
+			var endring = Terreng.nyEndring(sone.level);
+			for (int y = 0; y >= -3; y--) endring.fjern(m.above(y));
+			endring.fjern(m.east(2));
+			endring.fjern(m.west(3).above());
+			endring.fjern(m.offset(0, 0, 3));
+			endring.fullfør();
+			Testsone.etter(test, 40, () -> {
+				test.assertTrue(sone.level.getBlockState(m.below(3)).is(Blocks.SAND), "Sanden raste ikke ned");
+				test.assertTrue(sone.level.getBlockState(m.above(3)).isAir(), "Sanden ble hengende i lufta");
+				test.assertTrue(sone.level.getBlockState(m.above(4)).isAir(), "Fakkelen ble hengende i lufta");
+				test.assertTrue(sone.level.getBlockState(m.east(2).above()).isAir(), "Blomsten ble hengende i lufta");
+				endring.settTilbake();
+				før.forEach((p, s) -> test.assertTrue(sone.level.getBlockState(p) == s,
+					"Ved " + p.subtract(m) + ": ventet " + s + ", fant " + sone.level.getBlockState(p)));
+				test.succeed();
+			});
+		});
+	}
+
+	/** Trykker man angre før hullet har tatt noe, skal det stoppe. Ellers ville skaden ikke kunnet angres. */
+	@GameTest(maxTicks = 2000)
+	public void angringRettEtterKastetStopperHullet(GameTestHelper test) {
+		Testsone sone = Testsone.lag(test, 7, 20, 6);
+		sone.nårKlar(test, () -> {
+			int stein = sone.antall(Blocks.STONE);
+			var hull = new SvartHullEffekt(sone.topp(0, 0), 3, MÅL);
+			Effekter.start(sone.level, hull);
+			// Andre tester kan ha startet noe etterpå. Angre til dette er tatt.
+			Testsone.etter(test, 3, () -> {
+				test.assertTrue(hull.endring().antall() == 0, "Hullet har alt tatt noe");
+				test.assertTrue(hull.endring().settTilbake() == 0, "Noe ble satt tilbake");
+			});
+			Testsone.etter(test, Tid.SLUTT + 10, () -> {
+				test.assertTrue(sone.antall(Blocks.STONE) == stein, "Hullet fortsatte etter angringen");
+				test.succeed();
+			});
+		});
+	}
+
 	/** Angring eller lukking midt i suget skal verken miste eller doble blokker. */
 	@GameTest(maxTicks = 2000)
 	public void avbruddMisterIngenBlokker(GameTestHelper test) {

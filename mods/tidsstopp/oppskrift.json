@@ -1,12 +1,12 @@
 {
   "id": "tidsstopp",
-  "navn": "Tidsstopp",
-  "beskrivelse": "Stopp tiden. Når den starter igjen, treffer alle slagene dine samtidig.",
+  "navn": "Time Stop",
+  "beskrivelse": "Stop time. When it starts again, all your hits land at once.",
   "versjon": "1.0.0",
   "seed": 12000,
   "gjenstand": {
     "id": "kronosuret",
-    "navn": "Kronos-uret",
+    "navn": "Chronos Watch",
     "type": "bruk",
     "nedkjøling_sek": 40,
     "stabel": 1,

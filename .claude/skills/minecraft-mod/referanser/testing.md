@@ -51,6 +51,13 @@ Skjermbilder viser ikke hakking. Test banen direkte: gå gjennom `tid` i steg p�
 - feil i loggen (kjernen stopper en effekt som feiler, så ellers merkes det ikke)
 - p95 under 25 ms med alle i gang, og bilder per sekund i det ekte spillet
 - at angring setter hele terrenget tilbake
+- at menyen åpner seg, gir alle gjenstandene og kan angre, og at tekstene får plass
+
+`MED=sodium,lithium samspill.sh <id>...` tar med Sodium og Lithium, slik modpakken leveres. Kjør begge deler før levering.
+
+**Slik leser du tallene:** Runde 1 er treg fordi spillet laster inn koden. Runde 2 skal være under 50 ms, og runde 3 under 25 ms (p95). `drar ut: [...]` viser hva serveren holdt på med da et steg tok over 40 ms, og `bildet står stille i [...]` det samme for skjermen. Står det `GameTest`, `saveScreenshot` eller `Semaphore` der, er det testen selv og ikke modsene.
+
+**Ikke legg hundrevis av `Testsone.etter` i kø når du måler fart.** Hver av dem lager en feilmelding hvert steg til den er ferdig, og det tar mange ms. Bruk én teller på `ServerTickEvents.END_SERVER_TICK`.
 
 ## Vente på testene
 

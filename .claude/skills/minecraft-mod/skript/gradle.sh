@@ -24,4 +24,6 @@ echo $$ > "$las/pid"; rm -f "$lapp"
 start=$SECONDS
 ./gradlew --console=plain "$@" > "$logg" 2>&1 < /dev/null; kode=$?
 grep -E "error:|Caused by:|AssertionError|FAILED|went wrong|^> .*(rror|ould not)|required tests|\(modkjerne\)|\(ytelse\)|failed!|BUILD (SUCC|FAIL)" -A2 "$logg" | grep -vE "^--$|^$|SLF4J" | cut -c1-260 | awk '!sett[$0]++' | head -60
+# Til slutt, så de aldri drukner i resten.
+grep -aE " failed at -?[0-9]" "$logg" | cut -c1-900 | sort -u
 echo "== kode $kode, $((SECONDS-start)) s, logg: $logg"; exit $kode

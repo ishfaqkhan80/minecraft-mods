@@ -18,7 +18,14 @@ public final class Effekter {
 	private static final List<Effekt> AKTIVE = new ArrayList<>();
 	private static final List<Effekt> NYE = new ArrayList<>();
 
+	/** Effekten som kjører akkurat nå, så en terrengendring vet hvem den tilhører. */
+	private static Effekt nåværende;
+
 	private Effekter() {}
+
+	static Effekt nåværende() {
+		return nåværende;
+	}
 
 	static void init() {
 		ServerTickEvents.END_LEVEL_TICK.register(Effekter::tikk);
@@ -30,7 +37,13 @@ public final class Effekter {
 		if (antall(level) >= MAKS_SAMTIDIGE) return false;
 		effekt.level = level;
 		NYE.add(effekt);
-		effekt.start();
+		Effekt ytre = nåværende;
+		nåværende = effekt;
+		try {
+			effekt.start();
+		} finally {
+			nåværende = ytre;
+		}
 		return true;
 	}
 
@@ -60,6 +73,7 @@ public final class Effekter {
 			if (e.level != level || !e.tikkerNårTidenStår() && Frys.erFrosset(level, e.sted())) return false;
 			boolean fortsett;
 			long startet = System.nanoTime();
+			nåværende = e;
 			try {
 				fortsett = e.tikk();
 				e.alder++;
@@ -67,6 +81,7 @@ public final class Effekter {
 				Modkjerne.LOGG.error("Effekten {} feilet og ble stoppet", e.getClass().getSimpleName(), feil);
 				fortsett = false;
 			}
+			nåværende = null;
 			if (!fortsett) avslutt(e);
 			// Bare under utvikling: viser hvem som står for et hakk.
 			long ms = (System.nanoTime() - startet) / 1_000_000;
@@ -83,10 +98,14 @@ public final class Effekter {
 	}
 
 	private static void avslutt(Effekt e) {
+		nåværende = e;
 		try {
 			e.avslutt();
 		} catch (RuntimeException feil) {
 			Modkjerne.LOGG.error("Opprydding etter {} feilet", e.getClass().getSimpleName(), feil);
+		} finally {
+			nåværende = null;
+			e.ferdig = true;
 		}
 	}
 }

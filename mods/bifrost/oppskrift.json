@@ -1,13 +1,12 @@
 {
   "id": "bifrost",
   "navn": "Bifrost",
-  "beskrivelse": "Skyt ut en lysende regnbuebro og løp over himmelen mens den løser seg opp bak deg.",
+  "beskrivelse": "Shoot out a glowing rainbow bridge and run across the sky while it dissolves behind you.",
   "versjon": "1.0.0",
   "seed": 70707,
   "gjenstand": {
     "id": "bifrost",
     "navn": "Bifrost",
-    "navn_en": "Bifrost",
     "type": "pek",
     "nedkjøling_sek": 6,
     "stabel": 1,
@@ -60,6 +59,6 @@
   "kode": "bifrost.Bifrost",
   "klientkode": "bifrost.klient.BifrostKlient",
   "tekster": {
-    "block.bifrost.regnbuebro": { "no": "Regnbuebro", "en": "Rainbow Bridge" }
+    "block.bifrost.regnbuebro": "Rainbow Bridge"
   }
 }

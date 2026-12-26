@@ -1,12 +1,12 @@
 {
   "id": "skyggehaer",
-  "navn": "Skyggehæren",
-  "beskrivelse": "Monstre du feller, reiser seg som glødende skygger og kjemper for deg.",
+  "navn": "Shadow Army",
+  "beskrivelse": "Monsters you defeat rise again as glowing shadows and fight for you.",
   "versjon": "1.0.0",
   "seed": 30617,
   "gjenstand": {
     "id": "skyggeklingen",
-    "navn": "Skyggeklingen",
+    "navn": "Shadow Blade",
     "type": "sverd",
     "holdes": "verktøy",
     "nedkjøling_sek": 12,

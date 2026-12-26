@@ -1,12 +1,12 @@
 {
   "id": "jedi_hanske",
-  "navn": "Jedi-hansken",
-  "beskrivelse": "Løft blokker og monstre med tankekraft, og sleng dem av gårde.",
+  "navn": "Jedi Glove",
+  "beskrivelse": "Lift blocks and monsters with the power of your mind, then hurl them away.",
   "versjon": "1.0.0",
   "seed": 1977,
   "gjenstand": {
     "id": "jedi_hanske",
-    "navn": "Jedi-hansken",
+    "navn": "Jedi Glove",
     "type": "hold_inne",
     "holdes": "verktøy",
     "nedkjøling_sek": 2,

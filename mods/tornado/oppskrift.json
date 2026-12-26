@@ -1,13 +1,12 @@
 {
   "id": "tornado",
-  "navn": "Tornado på flaske",
-  "beskrivelse": "Trekk ut korken og slipp løs en tornado som løfter hus og kuer. Hopp inn og ri på den!",
+  "navn": "Tornado in a Bottle",
+  "beskrivelse": "Pull the cork and unleash a tornado that lifts houses and cows. Jump in and ride it!",
   "versjon": "1.0.0",
   "seed": 1939,
   "gjenstand": {
     "id": "tornado_flaske",
-    "navn": "Tornado på flaske",
-    "navn_en": "Tornado in a Bottle",
+    "navn": "Tornado in a Bottle",
     "type": "kastbar",
     "nedkjøling_sek": 30,
     "stabel": 16,
@@ -59,10 +58,7 @@
     "maks_blokker": 600
   },
   "tekster": {
-    "tornado.styring": {
-      "no": "W/A/S/D styrer tornadoen · Hopp skyter deg opp · Snik for å gå av",
-      "en": "W/A/S/D steers the tornado · Jump launches you · Sneak to get off"
-    }
+    "tornado.styring": "W/A/S/D steers the tornado · Jump launches you · Sneak to get off"
   },
   "kode": "tornado.Tornado",
   "klientkode": "tornado.klient.TornadoKlient"

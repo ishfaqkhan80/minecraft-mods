@@ -1,13 +1,12 @@
 {
   "id": "tors_hammer",
-  "navn": "Tors hammer",
-  "beskrivelse": "Kast den, og lynet hopper fra fiende til fiende før hammeren smeller tilbake i hånden.",
+  "navn": "Thor's Hammer",
+  "beskrivelse": "Throw it and lightning jumps from enemy to enemy. Then it slams back into your hand.",
   "versjon": "1.0.0",
   "seed": 71077,
   "gjenstand": {
     "id": "tors_hammer",
-    "navn": "Tors hammer",
-    "navn_en": "Thor's Hammer",
+    "navn": "Thor's Hammer",
     "type": "kast_tilbake",
     "holdes": "verktøy",
     "nedkjøling_sek": 4,

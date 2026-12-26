@@ -26,7 +26,7 @@ Målet er et wow-øyeblikk innen ti sekunder, uten at spillet hakker. En mod bes
 5. **Test tidlig.** Skriv testene mens du lager oppførselen, og kjør dem etter hver endring som betyr noe. Se `referanser/testing.md`.
 6. **Skjermen.** Skriv visningen etter `referanser/premium-effekter.md`.
 7. **Se på bildene** med Read. Er det tydelig hva som skjer? Ser det imponerende ut? Rett og ta nye bilder til svaret er ja.
-8. **Lever** når alt i sjekklisten stemmer.
+8. **Lever** når alt i sjekklisten stemmer: `lever.sh` med alle modsene, `samspill.sh`, og til slutt `modpakke.sh`. Modden dukker opp i menyen (tasten M) av seg selv.
 
 `mods/svart_hull` er en ferdig mod å lære av.
 
@@ -42,6 +42,7 @@ Kjør fra prosjektmappen, med `bash .claude/skills/minecraft-mod/skript/` foran.
 | `bilder.sh <id>` | Starter spillet, tar skjermbilder og lager `build/<id>.png` |
 | `lever.sh <id>...` | Bygger ferdige filer til `dist/` |
 | `samspill.sh <id>...` | Prøver de ferdige filene i `dist/` sammen, og lager `build/samspill.png` |
+| `modpakke.sh` | Lager `dist/Epic-Mods-<versjon>.mrpack` av modsene i `dist/`. `installer.ps1` leser den samme filen |
 
 ## Sjekkliste
 
@@ -52,7 +53,7 @@ Kjør fra prosjektmappen, med `bash .claude/skills/minecraft-mod/skript/` foran.
 - [ ] Kister og bunnfjell står, og `endring.settTilbake()` gir samme terreng
 - [ ] Ytelsestest med flere effekter samtidig: p95 under 25 ms
 - [ ] `test.sh` er grønn, og du har sett på `build/<id>.png`
-- [ ] Navn på norsk (`navn`) og engelsk (`navn_en`)
+- [ ] Alt spilleren ser, er på engelsk: navn, beskrivelse, meldinger
 
 ## Når noe tok tid
 

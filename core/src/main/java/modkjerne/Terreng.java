@@ -7,6 +7,7 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -19,7 +20,11 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.PathBlock;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -37,14 +42,37 @@ public final class Terreng {
 	/** Ferdige endringer som fortsatt får nabo-oppdateringene sine, litt hvert steg. */
 	private static final Deque<Endring> KANTER = new ArrayDeque<>();
 
+	/** Steder som er satt tilbake. Dyr der ingen var i nærheten, lastes først senere, og kan da stå inni bakken. */
+	private static final Deque<Lagt> LAGT = new ArrayDeque<>();
+	private static final List<LivingEntity> NYLASTET = new ArrayList<>();
 	private static long teller;
+
+	private record Lagt(ServerLevel level, AABB boks) {}
 
 	private Terreng() {}
 
 	static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> ordneKanter(System.nanoTime() + BUDSJETT_NS));
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> ordneKanter(Long.MAX_VALUE));
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LOGG.clear());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			LOGG.clear();
+			LAGT.clear();
+			NYLASTET.clear();
+		});
+		ServerEntityEvents.ENTITY_LOAD.register((e, level) -> {
+			if (LAGT.isEmpty() || !(e instanceof LivingEntity v)) return;
+			for (Lagt l : LAGT) if (l.level == level && l.boks.intersects(e.getBoundingBox())) {
+				NYLASTET.add(v);
+				return;
+			}
+		});
+		// Ett steg senere. Vesenet kan ikke flyttes mens det lastes.
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (NYLASTET.isEmpty()) return;
+			List<LivingEntity> nye = List.copyOf(NYLASTET);
+			NYLASTET.clear();
+			for (LivingEntity v : nye) if (!v.isRemoved()) løft(v);
+		});
 	}
 
 	private static void ordneKanter(long frist) {
@@ -96,15 +124,22 @@ public final class Terreng {
 	public static Endring nyEndring(ServerLevel level) {
 		Endring e = new Endring(level);
 		LOGG.addLast(e);
-		if (LOGG.size() > MAKS_ANGRE) LOGG.removeFirst();
+		// En effekt som fortsatt holder på, må aldri glemmes. Da kunne den ikke blitt angret.
+		if (LOGG.size() > MAKS_ANGRE) {
+			var gamle = LOGG.iterator();
+			while (gamle.hasNext()) if (gamle.next().erFerdig()) {
+				gamle.remove();
+				break;
+			}
+		}
 		return e;
 	}
 
-	/** Setter tilbake den siste endringen. Returnerer antall blokker, eller -1 hvis det ikke er noe å angre. */
+	/** Setter tilbake den siste endringen, og stopper effekten hvis den holder på. Returnerer antall blokker, eller -1 hvis det ikke er noe å angre. */
 	public static int angre() {
 		while (!LOGG.isEmpty()) {
 			Endring e = LOGG.removeLast();
-			if (!e.lag.isEmpty()) return e.settTilbake();
+			if (!e.lag.isEmpty() || !e.erFerdig()) return e.settTilbake();
 		}
 		return -1;
 	}
@@ -128,12 +163,18 @@ public final class Terreng {
 	public static final class Endring {
 		private final ServerLevel level;
 		private final Map<BlockPos, Lag> lag = new LinkedHashMap<>();
+		private final Effekt eier = Effekter.nåværende();
 		private boolean angret;
 		private Deque<BlockPos> kant;
 		private Runnable vedAngring = () -> {};
 
 		private Endring(ServerLevel level) {
 			this.level = level;
+		}
+
+		/** Er effekten som laget endringen over? */
+		private boolean erFerdig() {
+			return eier == null || eier.ferdig;
 		}
 
 		/** Fjerner blokken hvis den fortsatt står der og kan flyttes. */
@@ -155,7 +196,12 @@ public final class Terreng {
 			if (!lov || angret) return false;
 			BlockState gammel = level.getBlockState(pos);
 			if (gammel == ny || !level.setBlock(pos, ny, RASK)) return false;
-			BlockPos p = pos.immutable();
+			noter(pos.immutable(), gammel, ny);
+			return true;
+		}
+
+		/** Husker en endring som alt er gjort, så den kan settes tilbake. */
+		private void noter(BlockPos p, BlockState gammel, BlockState ny) {
 			long nr = ++teller;
 			Lag l = lag.computeIfAbsent(p, x -> {
 				Lag under = øverste(x);
@@ -163,9 +209,12 @@ public final class Terreng {
 				if (under != null && !kanVæreMin(gammel, under.etter)) under = null;
 				return new Lag(gammel.getBlock() instanceof Midlertidig ? Blocks.AIR.defaultBlockState() : gammel, under, nr);
 			});
+			if (l.siste > 0 && harSpillerenBygget(p, l, gammel)) {
+				l.før = gammel;
+				l.under = null;
+			}
 			l.etter = ny;
 			l.siste = nr;
-			return true;
 		}
 
 		/** Har denne endringen brukt opp tiden sin? Spør med starttiden fra {@link System#nanoTime}. */
@@ -183,16 +232,80 @@ public final class Terreng {
 		/** Returnerer true når hele kanten er ferdig, false når tiden er ute. */
 		private boolean ordneKant(long frist) {
 			while (!angret && !kant.isEmpty()) {
-				BlockPos pos = kant.remove();
-				if (!level.isLoaded(pos)) continue;
-				BlockState nå = level.getBlockState(pos);
-				// Midt i et hull er det ingen naboer å si fra til.
-				if (nå.isAir() && erOmgittAvLuft(pos)) continue;
-				nå.updateNeighbourShapes(level, pos, 2);
-				level.updateNeighborsAt(pos, nå.getBlock());
+				ordne(kant.remove());
 				if (frist != Long.MAX_VALUE && System.nanoTime() > frist) return false;
 			}
 			return true;
+		}
+
+		/** Det samme som {@link #fullfør}, men for ett sted, for effekter som selv vet hvilke steder som trenger det. */
+		public void ordne(BlockPos pos) {
+			if (angret || !level.isLoaded(pos)) return;
+			if (FallingBlock.isFree(level.getBlockState(pos))) ras(pos);
+			BlockState nå = level.getBlockState(pos);
+			// Midt i et hull er det ingen naboer å si fra til.
+			if (nå.isAir() && erOmgittAvLuft(pos)) return;
+			løsneNaboer(pos);
+			formNaboer(pos, nå);
+			level.updateNeighborsAt(pos, nå.getBlock());
+		}
+
+		/** Gjerder, glass og trapper retter seg etter naboen. Formen de hadde, huskes til angringen. */
+		private void formNaboer(BlockPos pos, BlockState nå) {
+			Direction[] retninger = Direction.values();
+			BlockState[] før = new BlockState[retninger.length];
+			for (int i = 0; i < før.length; i++) {
+				BlockPos n = pos.relative(retninger[i]);
+				if (level.isLoaded(n)) før[i] = level.getBlockState(n);
+			}
+			nå.updateNeighbourShapes(level, pos, 2);
+			for (int i = 0; i < før.length; i++) {
+				if (før[i] == null || før[i].isAir() || før[i].getBlock() instanceof Midlertidig) continue;
+				BlockPos n = pos.relative(retninger[i]);
+				BlockState etter = level.getBlockState(n);
+				if (etter != før[i]) noter(n, før[i], etter);
+			}
+		}
+
+		/** Gjøres litt hvert steg. Kalles også mens effekten selv ordner kanten. */
+		private void ordneSenere(BlockPos pos) {
+			if (kant == null) kant = new ArrayDeque<>();
+			if (!KANTER.contains(this)) KANTER.add(this);
+			kant.add(pos);
+		}
+
+		/** Sand og grus over et hull raser ned. Gjøres her og ikke av spillet, så det også kan angres. */
+		private void ras(BlockPos pos) {
+			BlockPos over = pos.above(), bunn = pos;
+			if (!(level.getBlockState(over).getBlock() instanceof FallingBlock)) return;
+			while (bunn.getY() > level.getMinY() && FallingBlock.isFree(level.getBlockState(bunn.below()))) bunn = bunn.below();
+			for (BlockState s; (s = level.getBlockState(over)).getBlock() instanceof FallingBlock; over = over.above(), bunn = bunn.above()) {
+				sett(over, Blocks.AIR.defaultBlockState(), true);
+				sett(bunn, s, true);
+				ordneSenere(over);
+				ordneSenere(bunn);
+			}
+		}
+
+		/** Fakler, planter og skinner som mistet festet, faller av som vanlig, men huskes så de kommer tilbake ved angring. */
+		private void løsneNaboer(BlockPos pos) {
+			for (Direction d : Direction.values()) {
+				BlockPos n = pos.relative(d);
+				if (!level.isLoaded(n)) continue;
+				BlockState s = level.getBlockState(n);
+				if (s.isAir() || s.hasBlockEntity() || !s.getFluidState().isEmpty() || s.getBlock() instanceof Midlertidig) continue;
+				// Åker og sti blir til jord når noe legges oppå. De faller ikke av.
+				if (s.canSurvive(level, n) || s.getBlock() instanceof FarmlandBlock || s.getBlock() instanceof PathBlock) continue;
+				Block.dropResources(s, level, n);
+				if (sett(n, Blocks.AIR.defaultBlockState(), true)) ordneSenere(n);
+			}
+		}
+
+		/** Har spilleren satt noe her mellom to av våre egne endringer? */
+		private boolean harSpillerenBygget(BlockPos pos, Lag mitt, BlockState nå) {
+			if (nå.isAir() || nå.canBeReplaced() || kanVæreMin(nå, mitt.etter)) return false;
+			Lag andre = øverste(pos);
+			return andre == null || andre.siste < mitt.siste || !kanVæreMin(nå, andre.etter);
 		}
 
 		private boolean erOmgittAvLuft(BlockPos pos) {
@@ -224,7 +337,9 @@ public final class Terreng {
 				if (mål == null || !erUrørt(e.getKey(), level.getBlockState(e.getKey()), e.getValue().etter)) continue;
 				if (level.setBlock(e.getKey(), mål, RASK)) n++;
 			}
-			if (n > 0) hjelpVesener();
+			if (n > 0) {
+				hjelpVesener();
+			}
 			LOGG.remove(this);
 			lag.clear();
 			return n;
@@ -285,17 +400,26 @@ public final class Terreng {
 					if (level.noCollision(bærer, bærer.getBoundingBox().expandTowards(0, -3, 0))) v.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200));
 					continue;
 				}
-				for (int opp = 1; opp <= MAKS_LØFT; opp++) {
-					if (!erFri(v, opp) || !erFri(bærer, opp)) continue;
-					bærer.teleportTo(bærer.getX(), Math.floor(bærer.getY() + opp + 0.01), bærer.getZ());
-					bærer.resetFallDistance();
-					break;
-				}
+				løft(v);
 			}
+			LAGT.addLast(new Lagt(level, boks));
+			if (LAGT.size() > MAKS_ANGRE) LAGT.removeFirst();
 		}
+	}
 
-		private boolean erFri(Entity e, int opp) {
-			return level.noCollision(e, e.getBoundingBox().move(0, opp, 0).deflate(1.0E-4));
+	/** Flytter den som sitter fast i bakken, rett opp til nærmeste ledige sted. */
+	private static void løft(LivingEntity v) {
+		Entity bærer = v.getRootVehicle();
+		if (erFri(v, 0) && erFri(bærer, 0)) return;
+		for (int opp = 1; opp <= MAKS_LØFT; opp++) {
+			if (!erFri(v, opp) || !erFri(bærer, opp)) continue;
+			bærer.teleportTo(bærer.getX(), Math.floor(bærer.getY() + opp + 0.01), bærer.getZ());
+			bærer.resetFallDistance();
+			return;
 		}
+	}
+
+	private static boolean erFri(Entity e, int opp) {
+		return e.level().noCollision(e, e.getBoundingBox().move(0, opp, 0).deflate(1.0E-4));
 	}
 }

@@ -29,7 +29,7 @@ Les klassen før du bruker den. De er korte. 20 steg er ett sekund.
 
 ## Mønstre
 
-**Terreng fordelt over flere steg:** ta tiden med `System.nanoTime()`, og stopp løkken når `Terreng.Endring.tidenErUte(startet)`. Fortsett på neste steg. Kall `fullfør()` én gang, i `avslutt()`.
+**Terreng fordelt over flere steg:** ta tiden med `System.nanoTime()`, og stopp løkken når `Terreng.Endring.tidenErUte(startet)`. Fortsett på neste steg. Kall `fullfør()` én gang, i `avslutt()`. Den lar sand rase, fakler løsne og gjerder rette seg, og husker alt til angringen. Vet effekten selv hvilke steder som trenger det, bruk `ordne(pos)`. Kall aldri `updateNeighbourShapes` selv, for da kan det ikke angres.
 
 **Blokker som løsner akkurat når de begynner å fly:** legg tidslinjen i en egen klasse som både effekten og visningen bruker, slik `svart_hull.Tid` gjør. Send blokkene i `Show.start` i den rekkefølgen de løsner.
 

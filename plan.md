@@ -293,6 +293,7 @@ Fra den første runden med forslag:
 
 ## Etter de seks første modsene
 
-- [ ] **Meny i spillet.** En tast åpner en skjerm med alle installerte mods: bilde, navn, kort forklaring, knapp for å hente gjenstanden (når spilleren har lov), knapp for å angre, og innstillinger for risting og effekter. Ligger i kjernen, så nye mods dukker opp der av seg selv.
-- [ ] **Engelsk overalt.** Alt spilleren ser, er på engelsk uansett språk i spillet: navn, meldinger, beskrivelser, kommandoer og README. Oppskriftsformatet og malen i skillen følger etter.
-- [ ] **Modpakke.** En `.mrpack` med modsene, Fabric og Fabric API, laget av et skript i skillen. Undersøk om Sodium finnes for versjonen og virker sammen med effektene.
+- [x] **Meny i spillet.** Tasten M åpner en skjerm med alle installerte mods: bilde, navn, forklaring, crafting, knapp for å hente gjenstanden (i Creative eller som operatør), angring, og innstillinger for risting og glimt. Ligger i kjernen, så nye mods dukker opp av seg selv.
+- [x] **Engelsk overalt.** Alt spilleren ser, er på engelsk uansett språk i spillet. README, installereren, oppskriftsformatet og malen følger etter. Interne navn, kode og denne planen er fortsatt på norsk.
+- [x] **Modpakke.** `modpakke.sh` lager `dist/Epic-Mods-<versjon>.mrpack` med modsene, Fabric, Fabric API, Sodium og Lithium. Effektene er prøvd sammen med Sodium og Lithium.
+- [ ] Prøv installasjonen og modsene i et vanlig spill, også med flere spillere.

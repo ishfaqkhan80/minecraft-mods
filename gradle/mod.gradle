@@ -1,6 +1,6 @@
 // Malen som alle mods bygges med. settings.gradle peker hver mappe i mods/ hit.
 // Leser mods/<id>/oppskrift.json og lager alt Minecraft trenger rundt koden:
-// fabric.mod.json, bilde, modell, navn på norsk og engelsk, og crafting-oppskrift.
+// fabric.mod.json, bilde, modell, tekster på engelsk, og crafting-oppskrift.
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import java.awt.image.BufferedImage
@@ -121,12 +121,9 @@ def genererRessurser = tasks.register('genererRessurser') {
 			parent  : g.holdes == 'verktøy' ? 'minecraft:item/handheld' : 'minecraft:item/generated',
 			textures: [layer0: "${o.id}:item/${g.id}".toString()]
 		]
-		// Egne tekster i oppskriften: "tekster": { "nøkkel": { "no": "...", "en": "..." } }
-		def norsk = [("item.${o.id}.${g.id}".toString()): g.navn]
-		def engelsk = [("item.${o.id}.${g.id}".toString()): g.navn_en ?: g.navn]
-		o.tekster?.each { k, v -> norsk[k] = v.no; engelsk[k] = v.en ?: v.no }
-		skriv "assets/${o.id}/lang/no_no.json", norsk
-		skriv "assets/${o.id}/lang/en_us.json", engelsk
+		// Egne tekster i oppskriften: "tekster": { "nøkkel": "English text" }
+		// Bare engelsk. Spillet bruker den også når spilleren har valgt et annet språk.
+		skriv "assets/${o.id}/lang/en_us.json", [("item.${o.id}.${g.id}".toString()): g.navn] + (o.tekster ?: [:])
 
 		if (g.crafting) {
 			skriv "data/${o.id}/recipe/${g.id}.json", [

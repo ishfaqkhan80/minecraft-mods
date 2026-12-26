@@ -1,12 +1,12 @@
 {
   "id": "titan",
-  "navn": "Titanen våkner",
-  "beskrivelse": "Slå hjertet i bakken, og se åssiden reise seg som en kjempe.",
+  "navn": "The Titan Awakens",
+  "beskrivelse": "Slam the heart into the ground and watch the hillside rise up as a giant.",
   "versjon": "1.0.0",
   "seed": 71904,
   "gjenstand": {
     "id": "titanhjertet",
-    "navn": "Titanhjertet",
+    "navn": "Titan Heart",
     "type": "bruk",
     "nedkjøling_sek": 120,
     "stabel": 1,

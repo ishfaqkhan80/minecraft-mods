@@ -1,7 +1,7 @@
 {
   "id": "@ID@",
   "navn": "@KLASSE@",
-  "beskrivelse": "Kort setning om wow-øyeblikket.",
+  "beskrivelse": "One short sentence about the wow moment.",
   "versjon": "1.0.0",
   "seed": 12345,
   "kode": "@ID@.@KLASSE@",
@@ -9,7 +9,6 @@
   "gjenstand": {
     "id": "@ID@_stav",
     "navn": "@KLASSE@",
-    "navn_en": "@KLASSE@",
     "type": "bruk",
     "holdes": "verktøy",
     "nedkjøling_sek": 5,

@@ -25,6 +25,7 @@ public final class Modkjerne implements ModInitializer {
 	public static final String ID = "modkjerne";
 	public static final Logger LOGG = LoggerFactory.getLogger(ID);
 	private static final Map<String, Item> GJENSTANDER = new TreeMap<>();
+	private static final Map<String, Oppskrift> OPPSKRIFTER = new TreeMap<>();
 
 	@Override
 	public void onInitialize() {
@@ -55,6 +56,11 @@ public final class Modkjerne implements ModInitializer {
 		return Collections.unmodifiableMap(GJENSTANDER);
 	}
 
+	/** Oppskriftene per mod-id. */
+	public static Map<String, Oppskrift> oppskrifter() {
+		return Collections.unmodifiableMap(OPPSKRIFTER);
+	}
+
 	private static void registrer(ModContainer mod, Utvidelse utvidelse) {
 		String id = mod.getMetadata().getId();
 		String sti = ID + "/" + id + ".json";
@@ -64,6 +70,7 @@ public final class Modkjerne implements ModInitializer {
 		} catch (IOException e) {
 			throw new IllegalStateException("Kan ikke lese oppskriften til " + id, e);
 		}
+		OPPSKRIFTER.put(id, oppskrift);
 		utvidelse.registrer(oppskrift);
 		ResourceKey<Item> nøkkel = ResourceKey.create(Registries.ITEM,
 			Identifier.fromNamespaceAndPath(id, oppskrift.gjenstand().id()));

@@ -1,70 +1,88 @@
-# ⚡ Kule Minecraft-mods
+# ⚡ Epic Mods
 
-**Ti mods som får verden til å eksplodere, fryse, fly og reise seg.**
-For Minecraft Java Edition 26.4.1 med Fabric.
+**Mods that make the world explode, fly and rise from the ground.**
+For Minecraft Java Edition 26.4.1 with Fabric.
 
-| | Mod | Hva den gjør |
+| | Mod | What it does |
 |:-:|---|---|
-| 🕳️ | **Svart hull-granat** | Sluker trær, kuer og bakke, og spytter alt ut i en eksplosjon |
-| 🔨 | **Tors hammer** | Lynet hopper fra fiende til fiende før hammeren flyr tilbake |
-| ☄️ | **Meteorstaven** | Himmelen blir rød, og en meteor slår ned med diamanter i krateret |
-| 🗿 | **Titanen våkner** *(kommer senere)* | En åsside reiser seg som en kjempe |
-| ⏱️ | **Tidsstopp** *(kommer senere)* | Alt fryser unntatt deg |
-| 👥 | **Skyggehæren** *(kommer senere)* | Beseirede monstre reiser seg og kjemper for deg |
-| 🌪️ | **Tornado på flaske** | Slipp den løs, og ri på den |
-| 🏰 | **Slottsbomben** | Et slott flyr sammen blokk for blokk |
-| 🖐️ | **Jedi-hansken** *(kommer senere)* | Løft og kast ting med tankekraft |
-| 🌈 | **Bifrost** | Skyt ut en regnbuebro og løp over den |
+| 🕳️ | **Black Hole Grenade** | Swallows trees, cows and ground, then blows it all back out |
+| 🔨 | **Thor's Hammer** | Lightning jumps from enemy to enemy before the hammer flies back |
+| ☄️ | **Meteor Staff** | The sky turns red, and a meteor leaves diamonds in the crater |
+| 🌪️ | **Tornado in a Bottle** | Let it loose, and ride it |
+| 🏰 | **Castle Bomb** | A castle flies together block by block |
+| 🌈 | **Bifrost** | Shoot out a rainbow bridge and run across it |
+| 🗿 | **The Titan Awakens** *(coming later)* | A hillside rises up as a giant |
+| ⏱️ | **Time Stop** *(coming later)* | Everything freezes except you |
+| 👥 | **Shadow Army** *(coming later)* | Defeated monsters rise again and fight for you |
+| 🖐️ | **Jedi Glove** *(coming later)* | Lift and throw things with your mind |
 
-> **Status:** Seks mods er klare og ligger i mappen `dist/`. De fire merket *(kommer senere)* er ikke laget ennå.
+## 🎮 How to play
 
-## 🚀 Installer
+**Press M in the game.** The menu shows every mod, what it does and how to craft it.
 
-**Du trenger:** Windows og Minecraft Java Edition, startet minst én gang.
+- **Get it** gives you the item in Creative mode. In Survival, use the recipe.
+- **Undo** puts the world back the way it was before the last blast. It remembers the last 20 until you close the world.
+- **Shake** and **Flashes** turn the strongest effects down or off.
 
-1. Lukk Minecraft og Minecraft-launcheren.
-2. Last ned dette repoet: `git clone`, eller **Code → Download ZIP** og pakk ut.
-3. Åpne PowerShell i mappen og kjør:
+Hold the item and right-click to use it. **Try the mods in a new world first.** Several of them destroy the terrain on purpose.
+
+The same things work in chat: `/epicmods undo` and `/epicmods get <mod>`.
+
+## 🚀 Install
+
+### With the normal Minecraft launcher (Windows)
+
+**You need:** Minecraft Java Edition, started at least once.
+
+1. Close Minecraft and the Minecraft launcher.
+2. Get this repo: `git clone`, or **Code → Download ZIP** and unpack it.
+3. Open PowerShell in the folder and run:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\installer.ps1
    ```
 
-4. Åpne launcheren, velg profilen **fabric-loader-26.4.1** og trykk **Play**.
+4. Open the launcher, choose the profile **fabric-loader-26.4.1** and press **Play**.
 
-Skriptet installerer Fabric, Fabric API og alle modsene i `dist/`. Det kan kjøres flere ganger. Verdenene dine blir ikke rørt, og gamle versjoner av modsene flyttes til `mods-gammelt` i stedet for å slettes.
+The script installs Fabric and the whole pack. It is safe to run again. Your worlds are not touched, and other versions of the same mods are moved to `mods-old` instead of being deleted.
 
-**Prøv modsene i en ny verden først.** Flere av dem ødelegger terrenget med vilje. Skriv `/kulemods angre` i chatten for å sette tilbake den siste ødeleggelsen. Den husker de 20 siste, til du lukker verdenen.
+### With Modrinth App or Prism Launcher
 
-## 🔄 Oppdater
+Import the `.mrpack` file in the `dist/` folder as a new instance. The app downloads the rest.
 
-Lukk Minecraft, hent siste versjon med `git pull` (eller last ned ZIP på nytt), og kjør skriptet igjen.
+### What is in the pack
+
+The Epic Mods, plus three mods from others: Fabric API (required), and Sodium and Lithium, which make the game run faster.
+
+## 🔄 Update
+
+Close Minecraft, get the latest version with `git pull` (or download the ZIP again), and run the script again.
 
 ## 🤖 For Claude Code
 
-Når noen ber deg installere modsene:
+When someone asks you to install the mods:
 
-1. Sjekk at `dist/` inneholder minst én `.jar`. Hvis ikke, si at ingen mods er klare ennå, og stopp.
-2. Be brukeren lukke Minecraft og launcheren. Ikke avslutt programmene selv, for da kan ulagret spill gå tapt.
-3. Kjør `installer.ps1` fra rotmappen, med kommandoen over. Ligger Minecraft et annet sted enn `%APPDATA%\.minecraft`, legg til `-MinecraftMappe "<mappe>"`.
-4. Suksess er avslutningskode `0` og en linje som begynner med `FERDIG:`. Ved feil forklarer linjen som begynner med `FEIL:` hva som må gjøres.
-5. Kontroller at `mods`-mappen i Minecraft inneholder filene fra `dist/` og én `fabric-api-*.jar`.
-6. Fortell brukeren hvilken profil som skal velges, og hvilke mods som ble installert.
+1. Check that `dist/` contains exactly one `.mrpack` file. If not, say that the pack is missing, and stop.
+2. Ask the user to close Minecraft and the launcher. Do not close them yourself, because unsaved progress could be lost.
+3. Run `installer.ps1` from the root folder with the command above. If Minecraft is somewhere other than `%APPDATA%\.minecraft`, add `-MinecraftDir "<folder>"`.
+4. Success is exit code `0` and a line starting with `DONE:`. On failure, the line starting with `ERROR:` explains what to do.
+5. Check that the `mods` folder in Minecraft contains the `.jar` files from `dist/`, plus `fabric-api`, `sodium` and `lithium`.
+6. Tell the user which profile to choose, which mods were installed, and that **M** opens the menu.
 
-Ikke slett andre mods, verdener eller innstillinger. Skriptet lister opp andre mods det finner. Støtter de ikke riktig Minecraft-versjon, kan de hindre spillet i å starte. Spør brukeren før du flytter dem.
+Do not delete other mods, worlds or settings. The script lists other mods it finds. If they do not support the right Minecraft version, they can stop the game from starting. Ask the user before you move them.
 
-## 🛠️ Hvis noe ikke virker
+## 🛠️ If something does not work
 
-| Problem | Løsning |
+| Problem | Solution |
 |---|---|
-| «Fant ikke Minecraft Java Edition» | Start spillet én gang fra launcheren, lukk det og prøv igjen |
-| «Minecraft eller launcheren ser ut til å være åpen» | Lukk begge. Andre Java-programmer kan også utløse meldingen, så lukk dem også |
-| Fabric-profilen vises ikke | Start launcheren på nytt og se under **Installations**, med **Modded** slått på |
-| Spillet stopper ved oppstart | Les feilmeldingen fra Fabric. Oftest er det en annen mod som ikke støtter versjonen |
-| Finner ikke gjenstandene | Søk etter navnet i Creative-menyen |
+| "Could not find Minecraft Java Edition" | Start the game once from the launcher, close it and try again |
+| "Minecraft or the launcher seems to be open" | Close both. Other Java programs can also trigger this, so close them too |
+| The Fabric profile is missing | Restart the launcher and look under **Installations**, with **Modded** turned on |
+| The game stops while starting | Read the message from Fabric. Usually another mod does not support this version |
+| M does nothing | Another mod may use the same key. Change it under **Options → Controls → Key Binds → Epic Mods** |
 
-Feillogger ligger i `%APPDATA%\.minecraft\logs\latest.log`.
+Logs are in `%APPDATA%\.minecraft\logs\latest.log`.
 
-## 👩‍💻 For utviklere
+## 👩‍💻 For developers
 
-Planen og oppbygningen står i [plan.md](plan.md). Versjonsnumrene er samlet i [gradle.properties](gradle.properties).
+The plan and the structure are described in [plan.md](plan.md) (in Norwegian). All version numbers are in [gradle.properties](gradle.properties). New mods are made with the skill in [.claude/skills/minecraft-mod](.claude/skills/minecraft-mod/SKILL.md).

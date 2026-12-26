@@ -30,4 +30,6 @@
 | Egne blokker som skal forsvinne, dukker opp igjen etter angring | La blokken implementere `Midlertidig` |
 | «Effekten startet ikke» i en test som ellers er grønn | En verden tar bare 12 effekter samtidig. Gi noen av testene eget testmiljø, se `vern.json` i `mods/tornado` |
 | Blokker henger igjen i lufta etter angring når flere effekter har truffet samme sted | Alle endringer må gå gjennom `Terreng.nyEndring`. Den holder orden på lagene. Et direkte `setBlock` gjør det ikke |
+| En ytelsestest er rød av og til, med ett langt steg | Se om `hakkvakt` tok bilde av steget. Gjorde den ikke det, sto hele programmet stille, og det var maskinen. Mål på nytt før testen feiler: treg kode er treg hver gang |
+| Bildet står stille i omtrent 500 ms, og `pausevakt` viser `vkWaitSemaphores` | Spillet venter på skjermkortet. Det er målt også uten noen av modsene, så let ikke etter feilen i effektene |
 | Et enkelt steg er tregt, men ingen effekt logger tid | Se på tallet for minnerydding i `samspill`-loggen. Store lister i selve testen kan også gi hakk |
