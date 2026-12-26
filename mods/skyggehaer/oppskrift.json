@@ -1,0 +1,51 @@
+{
+  "id": "skyggehaer",
+  "navn": "Skyggehæren",
+  "beskrivelse": "Monstre du feller, reiser seg som glødende skygger og kjemper for deg.",
+  "versjon": "1.0.0",
+  "seed": 30617,
+  "gjenstand": {
+    "id": "skyggeklingen",
+    "navn": "Skyggeklingen",
+    "type": "sverd",
+    "holdes": "verktøy",
+    "nedkjøling_sek": 12,
+    "stabel": 1,
+    "crafting": {
+      "mønster": [" P ", "PSP", " L "],
+      "nøkkel": {
+        "P": "minecraft:ender_pearl",
+        "S": "minecraft:diamond_sword",
+        "L": "minecraft:soul_lantern"
+      },
+      "antall": 1
+    },
+    "farger": {
+      "k": "#041016",
+      "d": "#0b2632",
+      "p": "#15465a",
+      "b": "#1c86a8",
+      "c": "#2ee6ff",
+      "w": "#dcfbff",
+      "s": "#8aa3ad"
+    },
+    "bilde": [
+      "............c.cw",
+      "..........c.ccwk",
+      ".........c.cwpdk",
+      "........c.cwpdk.",
+      ".........cwpdk..",
+      "......c.cwpdk...",
+      ".....c.cwpdk....",
+      "......cwpdk.....",
+      ".kk..cwpdk......",
+      ".kckcwpdk.......",
+      "..kcwpdk........",
+      "...kckk.........",
+      "..kskcck........",
+      ".kbk.kkck.......",
+      "kck....kk.......",
+      "kk.............."
+    ]
+  }
+}

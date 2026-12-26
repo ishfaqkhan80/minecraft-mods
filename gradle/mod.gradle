@@ -1,0 +1,173 @@
+// Malen som alle mods bygges med. settings.gradle peker hver mappe i mods/ hit.
+// Leser mods/<id>/oppskrift.json og lager alt Minecraft trenger rundt koden:
+// fabric.mod.json, bilde, modell, navn på norsk og engelsk, og crafting-oppskrift.
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+plugins { id 'net.fabricmc.fabric-loom' }
+
+def oppskriftFil = file('oppskrift.json')
+def oppskrift = new JsonSlurper().parse(oppskriftFil, 'UTF-8')
+if (oppskrift.id != projectDir.name) {
+	throw new GradleException("oppskrift.json: id '${oppskrift.id}' må være lik mappenavnet '${projectDir.name}'")
+}
+
+group = 'modverksted'
+version = oppskrift.versjon
+base.archivesName = oppskrift.id
+
+loom {
+	splitEnvironmentSourceSets()
+	mods {
+		"${oppskrift.id}" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+evaluationDependsOn(':core')
+def kjerneKlient = rootProject.project(':core').sourceSets.client.output
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation project(':core')
+	clientImplementation kjerneKlient
+	include project(':core')
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 25
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "${oppskrift.id}_test"
+		enableGameTests = true
+		enableClientGameTests = true
+		eula = true // https://aka.ms/MinecraftEULA
+	}
+}
+
+def modMappe = projectDir
+def mcVersjon = project.minecraft_version
+def loaderVersjon = project.loader_version
+def kjerneVersjon = project.core_version
+def generert = layout.buildDirectory.dir('generert')
+
+def genererRessurser = tasks.register('genererRessurser') {
+	inputs.file oppskriftFil
+	inputs.property 'mc', mcVersjon
+	inputs.files(fileTree(modMappe) { include 'src/*/resources/*.mixins.json' })
+	inputs.property 'loader', loaderVersjon
+	inputs.property 'kjerne', kjerneVersjon
+	outputs.dir generert
+
+	doLast {
+		def o = new JsonSlurper().parse(oppskriftFil, 'UTF-8')
+		def rot = generert.get().asFile
+		rot.deleteDir()
+
+		def skriv = { String sti, Object data ->
+			def f = new File(rot, sti)
+			f.parentFile.mkdirs()
+			f.setText(JsonOutput.prettyPrint(JsonOutput.toJson(data)), 'UTF-8')
+		}
+
+		def inngang = [:]
+		if (o.kode) inngang['modkjerne'] = [o.kode]
+		if (o.klientkode) inngang['client'] = [o.klientkode]
+		// Mixins tas med hvis filene finnes.
+		def mixins = []
+		if (new File(modMappe, "src/main/resources/${o.id}.mixins.json").exists()) mixins << "${o.id}.mixins.json".toString()
+		if (new File(modMappe, "src/client/resources/${o.id}.client.mixins.json").exists()) {
+			mixins << [config: "${o.id}.client.mixins.json".toString(), environment: 'client']
+		}
+		skriv 'fabric.mod.json', [
+			schemaVersion: 1,
+			id           : o.id,
+			version      : o.versjon,
+			name         : o.navn,
+			description  : o.beskrivelse,
+			license      : 'MIT',
+			environment  : '*',
+			icon         : "assets/${o.id}/textures/item/${o.gjenstand.id}.png".toString(),
+			entrypoints  : inngang,
+			mixins       : mixins,
+			depends      : [
+				fabricloader: ">=${loaderVersjon}".toString(),
+				minecraft   : "~${mcVersjon}".toString(),
+				java        : '>=25',
+				'fabric-api': '*',
+				modkjerne   : ">=${kjerneVersjon}".toString()
+			]
+		]
+		skriv "modkjerne/${o.id}.json", o
+
+		def g = o.gjenstand
+		skriv "assets/${o.id}/items/${g.id}.json",
+			[model: [type: 'minecraft:model', model: "${o.id}:item/${g.id}".toString()]]
+		skriv "assets/${o.id}/models/item/${g.id}.json", [
+			parent  : g.holdes == 'verktøy' ? 'minecraft:item/handheld' : 'minecraft:item/generated',
+			textures: [layer0: "${o.id}:item/${g.id}".toString()]
+		]
+		// Egne tekster i oppskriften: "tekster": { "nøkkel": { "no": "...", "en": "..." } }
+		def norsk = [("item.${o.id}.${g.id}".toString()): g.navn]
+		def engelsk = [("item.${o.id}.${g.id}".toString()): g.navn_en ?: g.navn]
+		o.tekster?.each { k, v -> norsk[k] = v.no; engelsk[k] = v.en ?: v.no }
+		skriv "assets/${o.id}/lang/no_no.json", norsk
+		skriv "assets/${o.id}/lang/en_us.json", engelsk
+
+		if (g.crafting) {
+			skriv "data/${o.id}/recipe/${g.id}.json", [
+				type    : 'minecraft:crafting_shaped',
+				category: 'equipment',
+				pattern : g.crafting['mønster'],
+				key     : g.crafting['nøkkel'],
+				result  : [id: "${o.id}:${g.id}".toString(), count: g.crafting.antall ?: 1]
+			]
+		}
+
+		// Bildet tegnes som 16 linjer med 16 tegn. Punktum er gjennomsiktig.
+		def linjer = g.bilde
+		if (linjer.size() != 16 || linjer.any { it.length() != 16 }) {
+			throw new GradleException("${o.id}: 'bilde' må ha 16 linjer med 16 tegn")
+		}
+		def img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+		linjer.eachWithIndex { String linje, int y ->
+			linje.toCharArray().eachWithIndex { char tegn, int x ->
+				if (tegn == ('.' as char)) return
+				def farge = g.farger[tegn.toString()]
+				if (!farge) throw new GradleException("${o.id}: ukjent fargetegn '${tegn}' på linje ${y + 1}")
+				img.setRGB(x, y, (int) (0xFF000000L | Long.parseLong(farge.substring(1), 16)))
+			}
+		}
+		def png = new File(rot, "assets/${o.id}/textures/item/${g.id}.png")
+		png.parentFile.mkdirs()
+		ImageIO.write(img, 'png', png)
+	}
+}
+
+sourceSets.main.resources.srcDir(genererRessurser)
+
+// Ferdig fil til spillet: dist/<id>-<versjon>.jar
+tasks.register('lever', Copy) {
+	from tasks.named('jar')
+	into rootProject.layout.projectDirectory.dir('dist')
+}
+
+// Ny testverden hver gang. Ellers ligger ting og vesener igjen fra forrige kjøring.
+tasks.matching { it.name == 'runGameTest' }.configureEach {
+	def verden = layout.buildDirectory.dir('run/gameTest/world').get().asFile
+	doFirst { verden.deleteDir() }
+}

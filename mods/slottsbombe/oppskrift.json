@@ -1,0 +1,62 @@
+{
+  "id": "slottsbombe",
+  "navn": "Slottsbomben",
+  "beskrivelse": "Kast den, og et helt slott flyr sammen blokk for blokk. Hvert tall gir et nytt slott.",
+  "versjon": "1.0.0",
+  "seed": 1066,
+  "gjenstand": {
+    "id": "slottsbombe",
+    "navn": "Slottsbomben",
+    "type": "kastbar",
+    "nedkjøling_sek": 20,
+    "stabel": 16,
+    "crafting": {
+      "mønster": [
+        "SGS",
+        "DTD",
+        "SGS"
+      ],
+      "nøkkel": {
+        "S": "minecraft:stone_bricks",
+        "G": "minecraft:gold_block",
+        "D": "minecraft:diamond",
+        "T": "minecraft:tnt"
+      },
+      "antall": 1
+    },
+    "farger": {
+      "k": "#14161c",
+      "K": "#2a2e3a",
+      "q": "#454c5e",
+      "Q": "#8791a8",
+      "S": "#c9c9cf",
+      "t": "#66666e",
+      "r": "#e23b3b",
+      "R": "#ff7a5c",
+      "y": "#ffd84a",
+      "w": "#fff7d0",
+      "c": "#a0713c",
+      "b": "#3b2a18"
+    },
+    "bilde": [
+      "...........w....",
+      "..........wyw...",
+      ".....tttt..R....",
+      ".....tqqt.c.....",
+      "....kkkkkc......",
+      "..kkKKKtrrkk....",
+      ".kKQqKKtrrKKk...",
+      ".kQSKSKSKSKSkk..",
+      "kKqSSSKSKSSSKKk.",
+      "kqKSbSSSSSbSKKk.",
+      "kqKSSSSbSSSSKKk.",
+      "kKKSbSbbbSbSKKk.",
+      ".kKSSSbbbSSSKk..",
+      ".kKKKKKKKKKKKk..",
+      "..kkKKKKKKKkk...",
+      "....kkkkkkk....."
+    ]
+  },
+  "kode": "slottsbombe.Slottsbombe",
+  "klientkode": "slottsbombe.klient.SlottsbombeKlient"
+}

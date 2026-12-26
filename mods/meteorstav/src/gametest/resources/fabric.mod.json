@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "meteorstav_test",
+	"version": "1.0.0",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["meteorstav.MeteorstavTest"],
+		"fabric-client-gametest": ["meteorstav.MeteorstavBilder"]
+	}
+}

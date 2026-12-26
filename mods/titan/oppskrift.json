@@ -1,0 +1,52 @@
+{
+  "id": "titan",
+  "navn": "Titanen våkner",
+  "beskrivelse": "Slå hjertet i bakken, og se åssiden reise seg som en kjempe.",
+  "versjon": "1.0.0",
+  "seed": 71904,
+  "gjenstand": {
+    "id": "titanhjertet",
+    "navn": "Titanhjertet",
+    "type": "bruk",
+    "nedkjøling_sek": 120,
+    "stabel": 1,
+    "crafting": {
+      "mønster": ["DMD", "MEM", "DMD"],
+      "nøkkel": {
+        "D": "minecraft:deepslate",
+        "M": "minecraft:mossy_cobblestone",
+        "E": "minecraft:emerald_block"
+      },
+      "antall": 1
+    },
+    "farger": {
+      "k": "#1b1f22",
+      "d": "#3a4146",
+      "s": "#5d676c",
+      "l": "#87939a",
+      "h": "#b4c0c4",
+      "m": "#3f7a2a",
+      "n": "#63a83a",
+      "g": "#8dff3a",
+      "w": "#efffc9"
+    },
+    "bilde": [
+      "................",
+      "..knkk....kkkk..",
+      ".knnmlk..kllssk.",
+      "knmnlhlkklhllsdk",
+      "kmlhhlsggslllsdk",
+      "klhhllsgslllssdk",
+      "klhllsgwgslssddk",
+      "klllsggwwgssgddk",
+      ".klsgsgwwggggdk.",
+      ".ksggssgwgssddk.",
+      "..kgssssgsdddk..",
+      "...kssssggddk...",
+      "....kssddgdk....",
+      ".....ksddgk.....",
+      "......kddk......",
+      ".......kk......."
+    ]
+  }
+}

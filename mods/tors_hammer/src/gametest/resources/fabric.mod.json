@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "tors_hammer_test",
+	"version": "1.0.0",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["tors_hammer.TorsHammerTest"],
+		"fabric-client-gametest": ["tors_hammer.TorsHammerBilder"]
+	}
+}

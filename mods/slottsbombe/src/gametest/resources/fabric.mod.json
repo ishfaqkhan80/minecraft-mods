@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "slottsbombe_test",
+	"version": "1.0.0",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["slottsbombe.SlottsbombeTest"],
+		"fabric-client-gametest": ["slottsbombe.SlottsbombeBilder"]
+	}
+}

@@ -1,0 +1,12 @@
+.gradle/
+build/
+.tools/
+run/
+*.class
+# Spillkode fra Mojang skal aldri deles
+**/mc-src/
+*-sources.jar
+.gradle-home/
+# Arbeidsnotater med lokale mappestier
+research_notes/
+reports/

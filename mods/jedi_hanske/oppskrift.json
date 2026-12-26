@@ -1,0 +1,55 @@
+{
+  "id": "jedi_hanske",
+  "navn": "Jedi-hansken",
+  "beskrivelse": "Løft blokker og monstre med tankekraft, og sleng dem av gårde.",
+  "versjon": "1.0.0",
+  "seed": 1977,
+  "gjenstand": {
+    "id": "jedi_hanske",
+    "navn": "Jedi-hansken",
+    "type": "hold_inne",
+    "holdes": "verktøy",
+    "nedkjøling_sek": 2,
+    "stabel": 1,
+    "crafting": {
+      "mønster": ["AEA", "DLD", "LLL"],
+      "nøkkel": {
+        "A": "minecraft:amethyst_shard",
+        "E": "minecraft:ender_eye",
+        "D": "minecraft:diamond",
+        "L": "minecraft:leather"
+      },
+      "antall": 1
+    },
+    "farger": {
+      "o": "#2b1a12",
+      "b": "#6b3f23",
+      "B": "#96603a",
+      "L": "#c08a55",
+      "c": "#28d7ff",
+      "C": "#a8f4ff",
+      "w": "#ffffff",
+      "d": "#0b7fb0",
+      "m": "#5d6673",
+      "M": "#aab4c2"
+    },
+    "bilde": [
+      "......oo.oo.....",
+      "..oo.oBLoBLo....",
+      ".oBLooBLoBLo....",
+      ".oBLooBBoBBooo..",
+      ".oBBooBBoBBoBLo.",
+      "..oBBoBBoBBoBBo.",
+      ".ooBBBBBBBBBBBo.",
+      "oLBoBBdccdBBBBo.",
+      "oBBBBdcCCcdBBo..",
+      ".oBBBcCwwCcBBo..",
+      "..oBBcCwwCcBbo..",
+      "...oBdcCCcdbo...",
+      "....obdccdbo....",
+      "....omMMMMmo....",
+      "....ocCccCco....",
+      "....ommmmmmo...."
+    ]
+  }
+}

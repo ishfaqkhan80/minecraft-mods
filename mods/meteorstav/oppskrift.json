@@ -1,0 +1,69 @@
+{
+  "id": "meteorstav",
+  "navn": "Meteorstaven",
+  "beskrivelse": "Pek på et sted, og en brennende meteor slår ned fra en blodrød himmel. I krateret ligger det diamanter.",
+  "versjon": "1.0.0",
+  "seed": 66613,
+  "gjenstand": {
+    "id": "meteorstav",
+    "navn": "Meteorstaven",
+    "navn_en": "Meteor Staff",
+    "type": "pek",
+    "holdes": "verktøy",
+    "nedkjøling_sek": 30,
+    "stabel": 1,
+    "crafting": {
+      "mønster": [
+        "MDM",
+        "FNF",
+        " B "
+      ],
+      "nøkkel": {
+        "M": "minecraft:magma_block",
+        "D": "minecraft:diamond_block",
+        "F": "minecraft:fire_charge",
+        "N": "minecraft:netherite_ingot",
+        "B": "minecraft:blaze_rod"
+      },
+      "antall": 1
+    },
+    "farger": {
+      "k": "#1c0f14",
+      "s": "#6a4555",
+      "t": "#38202c",
+      "g": "#e8b23a",
+      "G": "#9a6a1c",
+      "d": "#2b1a1e",
+      "e": "#553036",
+      "r": "#c42a12",
+      "o": "#ff7a18",
+      "y": "#ffc93a",
+      "w": "#fff6c8"
+    },
+    "bilde": [
+      "...........r..r.",
+      ".........r.ro.rr",
+      ".......r.rooyor.",
+      "........royoyoro",
+      "......rkkkywyyor",
+      ".....rkeeekwwyr.",
+      ".....keeoedkyor.",
+      "..g.keoyyedkor..",
+      "..gGkdeoeodkr...",
+      "..gGkddeydk.....",
+      "...gGkdodk.g....",
+      "...sgGkkkGGg....",
+      "..stkgggggg.....",
+      ".stk............",
+      "stk.............",
+      "tk.............."
+    ]
+  },
+  "kode": "meteorstav.Meteorstav",
+  "klientkode": "meteorstav.klient.MeteorstavKlient",
+  "tekster": {
+    "meteorstav.ingen_maal": { "no": "Pek på bakken, høyst 64 blokker unna", "en": "Aim at the ground, up to 64 blocks away" },
+    "meteorstav.tak": { "no": "Meteoren trenger åpen himmel over målet", "en": "The meteor needs open sky above the target" },
+    "meteorstav.opptatt": { "no": "Det faller allerede en meteor her", "en": "A meteor is already falling here" }
+  }
+}

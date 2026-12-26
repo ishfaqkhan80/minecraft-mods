@@ -1,0 +1,7 @@
+{
+	"itemGroup.modkjerne": "Epic mods",
+	"kulemods.angre.ok": "Restored %s blocks",
+	"kulemods.angre.tomt": "Nothing to undo",
+	"entity.modkjerne.kastet": "Thrown item",
+	"kulemods.angre.ikke_lov": "Only operators can undo on a server"
+}

@@ -1,0 +1,36 @@
+plugins { id 'net.fabricmc.fabric-loom' }
+
+group = 'modverksted'
+version = project.core_version
+base.archivesName = 'modkjerne'
+
+loom {
+	splitEnvironmentSourceSets()
+	mods {
+		modkjerne {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 25
+}
+
+processResources {
+	def verdier = [version: project.version, loader: project.loader_version, mc: project.minecraft_version]
+	inputs.properties verdier
+	filesMatching('fabric.mod.json') { expand verdier }
+}

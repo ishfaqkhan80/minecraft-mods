@@ -1,0 +1,57 @@
+{
+  "id": "svart_hull",
+  "navn": "Svart hull-granat",
+  "beskrivelse": "Kast den, og se verden bli slukt av et svart hull.",
+  "versjon": "1.0.0",
+  "seed": 48213,
+  "kode": "svart_hull.SvartHull",
+  "klientkode": "svart_hull.klient.SvartHullKlient",
+  "gjenstand": {
+    "id": "svart_hull_granat",
+    "navn": "Svart hull-granat",
+    "navn_en": "Black Hole Grenade",
+    "type": "kastbar",
+    "nedkjøling_sek": 8,
+    "stabel": 16,
+    "crafting": {
+      "mønster": ["OEO", "ETE", "OEO"],
+      "nøkkel": {
+        "O": "minecraft:obsidian",
+        "E": "minecraft:ender_pearl",
+        "T": "minecraft:tnt"
+      },
+      "antall": 4
+    },
+    "farger": {
+      "k": "#0b0014",
+      "d": "#2a0a4a",
+      "p": "#6a1fc2",
+      "l": "#b36bff",
+      "o": "#ff9a2e",
+      "w": "#fff3d6"
+    },
+    "bilde": [
+      "................",
+      "................",
+      ".....dddddd.....",
+      "....dkkkkkkd....",
+      "...dkkkkkkkkd...",
+      "..dkkkkkkkkkkd..",
+      "..dkkkkkkkkkkdlo",
+      "..dkkkkkkkkkplow",
+      ".oplkkkkkkkplow.",
+      "wolppkkkkpplow..",
+      ".wwoolppploow...",
+      "...dwwooowwd....",
+      "....dkkkkkkd....",
+      ".....dddddd.....",
+      "................",
+      "................"
+    ]
+  },
+  "innstillinger": {
+    "radius": 8,
+    "maks_blokker": 400,
+    "sug_radius": 14
+  }
+}

@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "modkjerne.klient.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["CameraMixin", "ClientLevelMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

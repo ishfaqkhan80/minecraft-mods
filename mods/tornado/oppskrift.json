@@ -1,0 +1,59 @@
+{
+  "id": "tornado",
+  "navn": "Tornado på flaske",
+  "beskrivelse": "Trekk ut korken og slipp løs en tornado som løfter hus og kuer. Hopp inn og ri på den!",
+  "versjon": "1.0.0",
+  "seed": 1939,
+  "gjenstand": {
+    "id": "tornado_flaske",
+    "navn": "Tornado på flaske",
+    "type": "kastbar",
+    "nedkjøling_sek": 30,
+    "stabel": 16,
+    "crafting": {
+      "mønster": [
+        " B ",
+        "WGW",
+        "WWW"
+      ],
+      "nøkkel": {
+        "B": "minecraft:breeze_rod",
+        "W": "minecraft:wind_charge",
+        "G": "minecraft:glass_bottle"
+      },
+      "antall": 1
+    },
+    "farger": {
+      "o": "#1f3a4a",
+      "g": "#7fc4d6",
+      "h": "#e9fbff",
+      "c": "#8a5a2c",
+      "C": "#c08a4a",
+      "w": "#ffffff",
+      "l": "#bfe6ee",
+      "d": "#3c6478",
+      "b": "#2a4c5e",
+      "s": "#5b8ca0"
+    },
+    "bilde": [
+      "......occo......",
+      "......oCCo......",
+      ".....ohhggo.....",
+      "......ohgo......",
+      ".....ohbbgo.....",
+      "...oohbbbbgoo...",
+      "..ohbbbbbbbbgo..",
+      ".ohwwwwwwwwwlgo.",
+      ".ogdssssssssdgo.",
+      ".ogblwwwwwwwlgo.",
+      ".ogCbdssssssdgo.",
+      ".ogbbblwwwwlbgo.",
+      ".ogbbbdsssdbCgo.",
+      "..ogblwwwdbbgo..",
+      "...ogwwlggggo...",
+      "....oooooooo...."
+    ]
+  },
+  "kode": "tornado.Tornado",
+  "klientkode": "tornado.klient.TornadoKlient"
+}

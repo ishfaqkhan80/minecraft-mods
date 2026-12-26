@@ -1,0 +1,21 @@
+pluginManagement {
+	repositories {
+		maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+		mavenCentral()
+		gradlePluginPortal()
+	}
+	plugins { id 'net.fabricmc.fabric-loom' version "${loom_version}" }
+}
+
+rootProject.name = 'mod-verksted'
+include 'core'
+
+// Hver mappe i mods/ med både oppskrift og kode blir en mod.
+// -Pbare=svart_hull,bifrost tar med bare disse, så en uferdig mod aldri stopper en annen.
+def bare = providers.gradleProperty('bare').orNull?.split(',') as List
+file('mods').listFiles()?.sort()?.each { mappe ->
+	if (!new File(mappe, 'oppskrift.json').exists() || !new File(mappe, 'src').exists()) return
+	if (bare != null && !bare.contains(mappe.name)) return
+	include "mods:${mappe.name}"
+	project(":mods:${mappe.name}").buildFileName = '../../gradle/mod.gradle'
+}

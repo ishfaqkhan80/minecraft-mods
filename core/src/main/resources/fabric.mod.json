@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"id": "modkjerne",
+	"version": "${version}",
+	"name": "Modkjerne",
+	"description": "Felles byggeklosser for de kule modsene.",
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": { "main": ["modkjerne.Modkjerne"], "client": ["modkjerne.klient.ModkjerneKlient"] },
+	"mixins": [{ "config": "modkjerne.client.mixins.json", "environment": "client" }],
+	"depends": {
+		"fabricloader": ">=${loader}",
+		"minecraft": "~${mc}",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

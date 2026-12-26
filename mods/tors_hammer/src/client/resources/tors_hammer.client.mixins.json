@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "tors_hammer.klient.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["TomHandMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

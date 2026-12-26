@@ -1,0 +1,61 @@
+{
+  "id": "tors_hammer",
+  "navn": "Tors hammer",
+  "beskrivelse": "Kast den, og lynet hopper fra fiende til fiende før hammeren smeller tilbake i hånden.",
+  "versjon": "1.0.0",
+  "seed": 71077,
+  "gjenstand": {
+    "id": "tors_hammer",
+    "navn": "Tors hammer",
+    "navn_en": "Thor's Hammer",
+    "type": "kast_tilbake",
+    "holdes": "verktøy",
+    "nedkjøling_sek": 4,
+    "stabel": 1,
+    "crafting": {
+      "mønster": [
+        "IDI",
+        "ILI",
+        " B "
+      ],
+      "nøkkel": {
+        "I": "minecraft:iron_block",
+        "D": "minecraft:diamond_block",
+        "L": "minecraft:lightning_rod",
+        "B": "minecraft:breeze_rod"
+      },
+      "antall": 1
+    },
+    "farger": {
+      "k": "#11151f",
+      "d": "#566179",
+      "m": "#8593ad",
+      "l": "#b9c6dc",
+      "w": "#f4f9ff",
+      "c": "#5fe3ff",
+      "b": "#6b3f22",
+      "n": "#3e2413",
+      "g": "#e0ac3a"
+    },
+    "bilde": [
+      "....c...k.......",
+      "...c...kwk......",
+      "..wwc.klwlk.....",
+      "...c.kllmllk....",
+      "..c.kmmmmmllk...",
+      ".c...kddmccllk..",
+      "......kddccmllk.",
+      ".......kddmmmwwk",
+      "......kgnddmllk.",
+      ".....kbnkkdmlk..",
+      "....kgnk..kmk..c",
+      "...kbnk....k..c.",
+      "..kgnk.......wwc",
+      ".kbnk.........c.",
+      "kgkk.........c..",
+      ".k..........c..."
+    ]
+  },
+  "kode": "tors_hammer.TorsHammer",
+  "klientkode": "tors_hammer.klient.TorsHammerKlient"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "@ID@",
+  "navn": "@KLASSE@",
+  "beskrivelse": "Kort setning om wow-øyeblikket.",
+  "versjon": "1.0.0",
+  "seed": 12345,
+  "kode": "@ID@.@KLASSE@",
+  "klientkode": "@ID@.klient.@KLASSE@Klient",
+  "gjenstand": {
+    "id": "@ID@_stav",
+    "navn": "@KLASSE@",
+    "navn_en": "@KLASSE@",
+    "type": "bruk",
+    "holdes": "verktøy",
+    "nedkjøling_sek": 5,
+    "stabel": 1,
+    "crafting": { "mønster": ["D", "S", "S"], "nøkkel": { "D": "minecraft:diamond", "S": "minecraft:stick" }, "antall": 1 },
+    "farger": { "a": "#5ff0e6", "b": "#8a5a2b" },
+    "bilde": [
+      "................", "............aa..", "...........aaaa.", "...........aaaa.",
+      "..........b.aa..", ".........b......", "........b.......", ".......b........",
+      "......b.........", ".....b..........", "....b...........", "...b............",
+      "..b.............", ".b..............", "................", "................"
+    ]
+  },
+  "innstillinger": { "radius": 6 }
+}

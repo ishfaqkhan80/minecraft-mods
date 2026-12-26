@@ -1,0 +1,65 @@
+{
+  "id": "bifrost",
+  "navn": "Bifrost",
+  "beskrivelse": "Skyt ut en lysende regnbuebro og løp over himmelen mens den løser seg opp bak deg.",
+  "versjon": "1.0.0",
+  "seed": 70707,
+  "gjenstand": {
+    "id": "bifrost",
+    "navn": "Bifrost",
+    "navn_en": "Bifrost",
+    "type": "pek",
+    "nedkjøling_sek": 6,
+    "stabel": 1,
+    "crafting": {
+      "mønster": [
+        "RYB",
+        "AEA",
+        "GDG"
+      ],
+      "nøkkel": {
+        "R": "minecraft:red_dye",
+        "Y": "minecraft:yellow_dye",
+        "B": "minecraft:blue_dye",
+        "A": "minecraft:amethyst_shard",
+        "E": "minecraft:ender_eye",
+        "G": "minecraft:glowstone",
+        "D": "minecraft:diamond"
+      },
+      "antall": 1
+    },
+    "farger": {
+      "r": "#ff3b4e",
+      "o": "#ff9628",
+      "y": "#ffe53b",
+      "g": "#3fe070",
+      "b": "#38a5ff",
+      "p": "#a55bff",
+      "w": "#ffffff",
+      "s": "#b9cdf0"
+    },
+    "bilde": [
+      "................",
+      "................",
+      "................",
+      ".....rrrrrr.....",
+      "...rroooooorr...",
+      "..rrooyyyyoorr..",
+      ".rroyyggggyyorr.",
+      ".royggbbbbggyor.",
+      "rooygbppppbgyoor",
+      "rowwbpp..ppbwwor",
+      "rwwwwp....pwwwwr",
+      "wwwwww....wwwwww",
+      "wwwwwww..wwwwwww",
+      "swwwwws..swwwwws",
+      ".sssss....sssss.",
+      "................"
+    ]
+  },
+  "kode": "bifrost.Bifrost",
+  "klientkode": "bifrost.klient.BifrostKlient",
+  "tekster": {
+    "block.bifrost.regnbuebro": { "no": "Regnbuebro", "en": "Rainbow Bridge" }
+  }
+}

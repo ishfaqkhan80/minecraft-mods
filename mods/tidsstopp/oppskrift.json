@@ -1,0 +1,54 @@
+{
+  "id": "tidsstopp",
+  "navn": "Tidsstopp",
+  "beskrivelse": "Stopp tiden. Når den starter igjen, treffer alle slagene dine samtidig.",
+  "versjon": "1.0.0",
+  "seed": 12000,
+  "gjenstand": {
+    "id": "kronosuret",
+    "navn": "Kronos-uret",
+    "type": "bruk",
+    "nedkjøling_sek": 40,
+    "stabel": 1,
+    "crafting": {
+      "mønster": ["GAG", "DCD", "GEG"],
+      "nøkkel": {
+        "G": "minecraft:gold_ingot",
+        "A": "minecraft:amethyst_shard",
+        "D": "minecraft:diamond",
+        "C": "minecraft:clock",
+        "E": "minecraft:ender_eye"
+      },
+      "antall": 1
+    },
+    "farger": {
+      "k": "#3a2a10",
+      "d": "#8c6420",
+      "g": "#d9a83a",
+      "l": "#ffe48a",
+      "f": "#f7f4ea",
+      "s": "#cfd3dc",
+      "t": "#7d8596",
+      "n": "#20242e",
+      "r": "#e0344a"
+    },
+    "bilde": [
+      "......kllk......",
+      "......l..g......",
+      "......kggk......",
+      "....kkkgdkkk....",
+      "...klllggggdk...",
+      "..kllsfnfsfgdk..",
+      ".kllsffnfffsgdk.",
+      ".klsfffnffffsdk.",
+      ".klffffnffffsdk.",
+      ".klnfffnrrrnsdk.",
+      ".kgfffffffffsdk.",
+      ".kgsffffffftsdk.",
+      "..kgsfffffttdk..",
+      "...kgdsntttdk...",
+      "....kkddddkk....",
+      "......kkkk......"
+    ]
+  }
+}
