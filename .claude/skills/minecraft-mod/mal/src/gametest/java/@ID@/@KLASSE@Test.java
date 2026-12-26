@@ -30,23 +30,24 @@ public class @KLASSE@Test {
 	private static void blirFerdig(GameTestHelper test, Testsone sone) {
 		var effekt = new @KLASSE@Effekt(sone.topp(0, 0), 1, 6);
 		test.assertTrue(Effekter.start(sone.level, effekt), "Effekten startet ikke");
-		test.runAfterDelay(Tid.SLUTT + 5, () -> {
+		Testsone.etter(test, Tid.SLUTT + 5, () -> {
 			test.assertTrue(!Effekter.aktive(sone.level, @KLASSE@Effekt.class).contains(effekt), "Effekten ble ikke ferdig");
 			test.succeed();
 		});
 	}
 
-	@GameTest(maxTicks = 2000)
+	/** Eget testmiljø, så de andre testene ikke blir med i målingen. */
+	@GameTest(maxTicks = 2000, environment = "@ID@_test:ytelse")
 	public void treSamtidigeErRaske(GameTestHelper test) {
 		Testsone sone = Testsone.lag(test, 2, 24, 4);
 		sone.nårKlar(test, () -> treSamtidigeErRaske(test, sone));
 	}
 
 	private static void treSamtidigeErRaske(GameTestHelper test, Testsone sone) {
-		test.runAfterDelay(110, () -> {
+		Testsone.etter(test, 110, () -> {
 			for (int i = -1; i <= 1; i++) Effekter.start(sone.level, new @KLASSE@Effekt(sone.topp(i * 14, 0), i, 6));
 		});
-		test.runAfterDelay(215, () -> {
+		Testsone.etter(test, 215, () -> {
 			Ytelse y = Ytelse.siste(sone.level.getServer(), 100);
 			LoggerFactory.getLogger("ytelse").info("@ID@ x3: {}", y);
 			test.assertTrue(y.p95Ms() < 25, "For tregt: " + y);

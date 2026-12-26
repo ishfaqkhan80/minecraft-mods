@@ -1,6 +1,7 @@
 package tors_hammer;
 
 import modkjerne.Oppskrift;
+import modkjerne.Svar;
 import modkjerne.Utvidelse;
 import net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents;
 import net.minecraft.core.component.DataComponents;
@@ -24,8 +25,8 @@ public final class TorsHammer implements Utvidelse {
 			@Override
 			public InteractionResult use(Level level, Player spiller, InteractionHand hånd) {
 				// Spillverdenen avgjør om kastet blir noe av, og starter nedkjølingen bare da.
-				if (!(level instanceof ServerLevel server)) return InteractionResult.FAIL;
-				if (TorsHammerEffekt.kast(server, spiller, hånd, o.seed() ^ level.getRandom().nextLong()) == null) return InteractionResult.FAIL;
+				if (!(level instanceof ServerLevel server)) return Svar.VENT;
+				if (TorsHammerEffekt.kast(server, spiller, hånd, o.seed() ^ level.getRandom().nextLong()) == null) return Svar.nei(spiller, spiller.getItemInHand(hånd));
 				spiller.awardStat(Stats.ITEM_USED.get(this));
 				return InteractionResult.SUCCESS_SERVER;
 			}

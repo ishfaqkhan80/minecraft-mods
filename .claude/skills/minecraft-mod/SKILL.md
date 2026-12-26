@@ -41,6 +41,7 @@ Kjør fra prosjektmappen, med `bash .claude/skills/minecraft-mod/skript/` foran.
 | `test.sh <id>` | Kjører testene i den ekte spillmotoren, uten vindu |
 | `bilder.sh <id>` | Starter spillet, tar skjermbilder og lager `build/<id>.png` |
 | `lever.sh <id>...` | Bygger ferdige filer til `dist/` |
+| `samspill.sh <id>...` | Prøver de ferdige filene i `dist/` sammen, og lager `build/samspill.png` |
 
 ## Sjekkliste
 

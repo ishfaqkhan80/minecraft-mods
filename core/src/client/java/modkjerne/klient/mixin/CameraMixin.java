@@ -2,6 +2,7 @@ package modkjerne.klient.mixin;
 
 import modkjerne.klient.Skjelving;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -20,7 +21,7 @@ abstract class CameraMixin {
 
 	@Inject(method = "alignWithEntity", at = @At("RETURN"))
 	private void modkjerne$skjelv(float delta, CallbackInfo ci) {
-		if (!Skjelving.aktiv()) return;
+		if (!Skjelving.aktiv() || Minecraft.getInstance().isPaused()) return;
 		float s = Skjelving.styrke(position(), delta);
 		if (s <= 0.001F) return;
 		double t = System.nanoTime() / 1.0E9 % 1000;

@@ -27,6 +27,12 @@ public final class Tid {
 		return lengde * (1 - p * p * p);
 	}
 
+	/** Der stjernen tegnes: den samler seg et stykke foran føttene, og broen tar den igjen på veien. */
+	public static double stjernested(double tid, double lengde) {
+		double s = stjerne(tid, lengde);
+		return s + Math.min(4.5, lengde) * (1 - s / lengde);
+	}
+
 	/** Når stjernen passerer et sted. Det motsatte av {@link #stjerne}. */
 	public static double passerer(double s, double lengde) {
 		return START + (LANDING - START) * (1 - Math.cbrt(1 - Math.clamp(s / lengde, 0, 1)));

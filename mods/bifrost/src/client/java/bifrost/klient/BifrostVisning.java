@@ -1,6 +1,6 @@
 package bifrost.klient;
 
-import bifrost.Bifrost;
+import bifrost.Bro;
 import bifrost.BroBlokk;
 import bifrost.Form;
 import bifrost.Kurve;
@@ -8,7 +8,6 @@ import bifrost.Losner;
 import bifrost.Tid;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -26,23 +25,22 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Quaternionf;
-import org.jspecify.annotations.Nullable;
+import org.joml.Vector3f;
 
 /** Regnbuen: ett sammenhengende bånd som rulles ut bak en stjerne, lyser under føttene og går opp i støv. */
-final class BifrostVisning extends KlientEffekt {
+final class BifrostVisning extends KlientEffekt implements Bro {
 	private static final int[] FARGER = {0xFF3B4E, 0xFF9628, 0xFFE53B, 0x3FE070, 0x38A5FF, 0x5B6BFF, 0xA55BFF};
 	private static final int STRIPER = FARGER.length;
 	private static final int HVIT = 0xFFFFFF;
 	/** Pentaton skala, så alt som spilles passer sammen. */
 	private static final int[] TONER = {0, 2, 4, 7, 9, 12, 14, 16, 19, 21};
-	private static final float DEKNING = 0.78F;
+	private static final float DEKNING = 0.8F;
 	/** Båndet ligger så vidt over blokkene, så det ikke flimrer mot bakken. */
 	private static final float OVER = 0.05F;
 	private static final float KANT = 0.09F;
 	private static final int FOTSPOR = 24;
-	private static final List<BifrostVisning> AKTIVE = new ArrayList<>();
 
 	private Kurve kurve;
 	private int rader;
@@ -60,39 +58,25 @@ final class BifrostVisning extends KlientEffekt {
 	private final float[] fotRad = new float[FOTSPOR], fotTid = new float[FOTSPOR], fotVei = new float[FOTSPOR];
 	private int fotNr;
 	private final Map<Integer, double[]> spillere = new HashMap<>();
-	private final Quaternionf motEnden = new Quaternionf();
-
-	// --- Spørsmål fra resten av skjermsiden ---
-
-	static boolean finnes() {
-		return !AKTIVE.isEmpty();
-	}
-
-	/** Broen spilleren er på eller like over. */
-	static @Nullable BifrostVisning under(Player p) {
-		BifrostVisning best = null;
-		double nærmest = 1.3;
-		for (BifrostVisning b : AKTIVE) {
-			double s = b.kurve.s(p.getX(), p.getZ());
-			if (!b.bærer(s) || Math.abs(b.kurve.side(p.getX(), p.getZ())) > Kurve.HALV_BREDDE + 0.6) continue;
-			double d = Math.abs(p.getY() - b.kurve.høyde(s));
-			if (d < nærmest) {
-				nærmest = d;
-				best = b;
-			}
-		}
-		return best;
-	}
+	/** Stjernen: midten, og planet som vender mot den som ser. */
+	private final Vector3f midt = new Vector3f(), høyre = new Vector3f(), opp = new Vector3f();
 
 	static void løsner(Losner m) {
-		for (BifrostVisning b : AKTIVE) if (b.seed == m.bro()) b.løsner(m.fra(), m.tider());
+		for (Bro b : SKJERMEN) if (b instanceof BifrostVisning v && v.seed == m.bro()) v.løsner(m.fra(), m.tider());
 	}
 
-	Kurve kurve() {
+	@Override
+	public Kurve kurve() {
 		return kurve;
 	}
 
-	private boolean bærer(double s) {
+	@Override
+	public Level verden() {
+		return level;
+	}
+
+	@Override
+	public boolean bærer(double s) {
 		return s > -0.8 && s < rader + 0.8 && alder < løsner[Math.clamp((int) Math.floor(s) + 1, 0, rader)] + Tid.OPPLØS;
 	}
 
@@ -133,11 +117,9 @@ final class BifrostVisning extends KlientEffekt {
 		float[] f = new float[tider.length];
 		for (int i = 0; i < f.length; i++) f[i] = Float.intBitsToFloat(tider[i]);
 		løsner(0, f);
-		motEnden.rotationTo(0, 1, 0, (float) kurve.dx(), 0, (float) kurve.dz());
 
-		// Samme bro kan komme på nytt når spilleren har vært borte. Da gjelder den siste.
-		for (BifrostVisning b : List.copyOf(AKTIVE)) if (b.seed == seed) b.slutt();
-		AKTIVE.add(this);
+		// Kommer samme bro på nytt når spilleren har vært borte, avslutter kjernen den gamle visningen.
+		SKJERMEN.add(this);
 		sus = Folgelyd.spill(SoundEvents.BEACON_AMBIENT, this::nærmest, () -> 0.25 * igjen(), () -> 1.5);
 		if (alder < Tid.LANDING) {
 			klang = Folgelyd.spill(SoundEvents.AMETHYST_BLOCK_RESONATE, () -> stjerne(alder),
@@ -155,7 +137,7 @@ final class BifrostVisning extends KlientEffekt {
 
 	@Override
 	protected void slutt() {
-		AKTIVE.remove(this);
+		SKJERMEN.remove(this);
 		if (sus != null) sus.slutt();
 		if (klang != null) klang.slutt();
 	}
@@ -167,6 +149,7 @@ final class BifrostVisning extends KlientEffekt {
 		int del = skånsom ? 2 : 1;
 		if (alder >= Tid.START && alder < Tid.LANDING) stjernestøv(del);
 		if (alder == Tid.LANDING) landing(28 / del);
+		if (alder > Tid.LANDING && alder % (2 * del) == 0) glitter();
 		if (alder == Tid.LANDING + 6 && klang != null) {
 			klang.slutt();
 			klang = null;
@@ -203,7 +186,7 @@ final class BifrostVisning extends KlientEffekt {
 		for (Player p : level.players()) {
 			double s = kurve.s(p.getX(), p.getZ());
 			double[] før = spillere.get(p.getId());
-			if (p.isSpectator() || !p.onGround() || under(p) != this) {
+			if (p.isSpectator() || !p.onGround() || Bro.finn(p, -1.3, 1.3) != this) {
 				// Et trinn ned varer noen få steg. Da skal sporet fortsette der det slapp.
 				if (før != null && alder - før[1] > 8) spillere.remove(p.getId());
 				continue;
@@ -261,6 +244,14 @@ final class BifrostVisning extends KlientEffekt {
 		}
 	}
 
+	/** Små stjerner som letter fra broen her og der. */
+	private void glitter() {
+		int i = tilfeldig.nextInt(rader);
+		if (løsner[i + 1] < alder + 20) return;
+		Vec3 p = kurve.punkt(i + tilfeldig.nextDouble(), tilf(Kurve.HALV_BREDDE));
+		level.addParticle(ParticleTypes.END_ROD, p.x, p.y + 0.1, p.z, tilf(0.01), 0.02, tilf(0.01));
+	}
+
 	private void landing(int antall) {
 		Vec3 p = kurve.punkt(rader, 0).add(0, 1.2, 0);
 		for (int i = 0; i < antall; i++) {
@@ -281,14 +272,18 @@ final class BifrostVisning extends KlientEffekt {
 
 	// --- Tegningen ---
 
+	/** Alt er vanlige, gjennomsiktige flater. Spillets glødende flater ville skjult stripene bak seg, og blitt hvite mot himmelen. */
 	@Override
 	protected void tegn(Tegner t, float tid) {
 		regnUt(tid);
-		t.former(pos, RenderTypes.debugQuads(), (p, b) -> bånd(p, b, tid));
-		t.former(pos, RenderTypes.lightning(), this::skjær);
-		if (tid < Tid.START) samling(t, tid);
-		else if (tid < Tid.LANDING + 10) stjernen(t, tid);
-		if (tid > Tid.LANDING && tid < Tid.LANDING + 34) regnbuering(t, tid - Tid.LANDING);
+		motKamera(t.kamera(), stjerne(tid));
+		t.former(pos, RenderTypes.debugQuads(), (p, b) -> {
+			skjær(p, b, tid);
+			bånd(p, b);
+			if (tid < Tid.START) samling(p, b, tid);
+			else if (tid < Tid.LANDING + 10) stjernen(p, b, tid);
+			if (tid > Tid.LANDING && tid < Tid.LANDING + 34) regnbuering(p, b, tid - Tid.LANDING);
+		});
 	}
 
 	/** Alt som er likt for alle stripene i en rad, regnet ut én gang per bilde. */
@@ -314,7 +309,7 @@ final class BifrostVisning extends KlientEffekt {
 		}
 	}
 
-	private void bånd(PoseStack.Pose p, VertexConsumer b, float tid) {
+	private void bånd(PoseStack.Pose p, VertexConsumer b) {
 		float w = 2 * (float) Kurve.HALV_BREDDE / STRIPER;
 		for (int i = 0; i < rader; i++) {
 			if (dekning[i] <= 0 && dekning[i + 1] <= 0 || bredde[i] <= 0) continue;
@@ -336,35 +331,30 @@ final class BifrostVisning extends KlientEffekt {
 		hjørne(p, b, i + 1, a, ut, 0, f1);
 	}
 
-	/** Lyset rundt broen: et skjær ut fra kantene og et slør som henger ned under dem. */
-	private void skjær(PoseStack.Pose p, VertexConsumer b) {
+	/** Lyset rundt broen: et skjær ut fra kantene, og et slør som henger ned under dem og bølger som nordlys. */
+	private void skjær(PoseStack.Pose p, VertexConsumer b, float tid) {
 		float k = (float) Kurve.HALV_BREDDE + KANT;
 		for (int i = 0; i < rader; i++) {
 			if (dekning[i] <= 0 && dekning[i + 1] <= 0 || bredde[i] <= 0) continue;
-			float s0 = dekning[i] * (0.4F + 0.5F * hvitt[i]), s1 = dekning[i + 1] * (0.4F + 0.5F * hvitt[i + 1]);
+			float s0 = dekning[i] * (0.5F + 0.5F * hvitt[i]), s1 = dekning[i + 1] * (0.5F + 0.5F * hvitt[i + 1]);
 			for (int v = -1; v <= 1; v += 2) {
 				int farge = farge(v < 0 ? 0 : STRIPER - 1);
-				flate(p, b, i, v * k, 0, v * (k + 0.9F), 0, v * 3.6F, farge, s0, s1);
-				flate(p, b, i, v * k, 0, v * (k + 0.15F), -1.4F, v * 3.6F, farge, s0, s1);
+				flate(p, b, i, v * k, v * (k + 0.9F), 0.25F, 0.25F, v * 3.6F, farge, s0, s1);
+				flate(p, b, i, v * k, v * (k + 0.3F), slør(i, v, tid), slør(i + 1, v, tid), v * 3.6F, farge, s0, s1);
 			}
-			// Et lett overlys, så fargene gløder.
-			flate(p, b, i, 0, 0.02F, -k, 0.02F, 0, HVIT, s0 * 0.3F + 0.3F * hvitt[i] * dekning[i], s1 * 0.3F + 0.3F * hvitt[i + 1] * dekning[i + 1]);
-			flate(p, b, i, 0, 0.02F, k, 0.02F, 0, HVIT, s0 * 0.3F + 0.3F * hvitt[i] * dekning[i], s1 * 0.3F + 0.3F * hvitt[i + 1] * dekning[i + 1]);
 		}
 	}
 
-	/** Sterkest innerst og borte ytterst. Synlig fra begge sider. */
-	private void flate(PoseStack.Pose p, VertexConsumer b, int i, float a, float ya, float c, float yc, float ut, int farge, float s0, float s1) {
-		int f0 = medDekning(farge, s0), f1 = medDekning(farge, s1), null0 = farge & HVIT;
-		for (int snu = 0; snu < 2; snu++) {
-			boolean fram = snu == 0;
-			hjørne(p, b, i, a, ut, ya, f0);
-			if (fram) hjørne(p, b, i, c, ut, yc, null0);
-			else hjørne(p, b, i + 1, a, ut, ya, f1);
-			hjørne(p, b, i + 1, c, ut, yc, null0);
-			if (fram) hjørne(p, b, i + 1, a, ut, ya, f1);
-			else hjørne(p, b, i, c, ut, yc, null0);
-		}
+	private static float slør(int i, int side, float tid) {
+		return -2.8F - 0.8F * Mth.sin(i * 0.45F + side + tid * 0.09F) - 0.4F * Mth.sin(i * 0.9F - tid * 0.13F);
+	}
+
+	/** Sterkest innerst og borte ytterst. */
+	private void flate(PoseStack.Pose p, VertexConsumer b, int i, float a, float c, float y0, float y1, float ut, int farge, float s0, float s1) {
+		hjørne(p, b, i, a, ut, 0, medDekning(farge, s0));
+		hjørne(p, b, i, c, ut, y0, medDekning(farge, 0));
+		hjørne(p, b, i + 1, c, ut, y1, medDekning(farge, 0));
+		hjørne(p, b, i + 1, a, ut, 0, medDekning(farge, s1));
 	}
 
 	private void hjørne(PoseStack.Pose p, VertexConsumer b, int i, float side, float ut, float opp, int farge) {
@@ -373,55 +363,94 @@ final class BifrostVisning extends KlientEffekt {
 	}
 
 	/** Sju striper samler seg i en stjerne foran føttene. */
-	private void samling(Tegner t, float tid) {
-		float p = Form.myk(tid / Tid.START);
-		Vec3 midt = stjerne(0);
+	private void samling(PoseStack.Pose p, VertexConsumer b, float tid) {
+		float q = Form.myk(tid / Tid.START);
 		for (int j = 0; j < STRIPER; j++) {
-			double v = Math.PI * 2 * j / STRIPER + p * 1.5;
-			Vec3 d = new Vec3(-kurve.dz() * Math.cos(v), Math.sin(v), kurve.dx() * Math.cos(v));
-			int f = 0xFF000000 | farge(j);
-			t.stråle(midt.add(d.scale(2.6 * (1 - p))), midt.add(d.scale(2.6 * (1 - p) + 0.9 * (1 - p) + 0.1)), 0.12F, f, f & HVIT);
+			float v = (float) (Math.PI * 2 * j / STRIPER) + q * 1.5F, inne = 3 * (1 - q);
+			spiss(p, b, v, inne, inne + 1.6F * (1 - q) + 0.1F, 0.16F, medDekning(farge(j), 1), medDekning(farge(j), 0));
 		}
-		glimt(t, midt, 0.2F + 0.8F * p, 1, tid);
+		glimt(p, b, 0.2F + 0.8F * q, 1, tid);
 	}
 
-	private void stjernen(Tegner t, float tid) {
-		// Etter landingen sprekker den opp i lys.
+	/** Etter landingen sprekker stjernen opp i lys. */
+	private void stjernen(PoseStack.Pose p, VertexConsumer b, float tid) {
 		float etter = Math.clamp((tid - Tid.LANDING) / 10, 0, 1);
-		glimt(t, stjerne(tid), 1 + 1.6F * etter * (2 - etter), 1 - Form.myk(etter), tid);
+		glimt(p, b, 1 + 1.8F * etter * (2 - etter), 1 - Form.myk(etter), tid);
 	}
 
-	private void glimt(Tegner t, Vec3 midt, float størrelse, float styrke, float tid) {
-		t.glød(midt, 0.22F * størrelse, Tegner.dimmet(0xFFFFFFFF, styrke));
-		t.glød(midt, 0.45F * størrelse, Tegner.dimmet(0x70FFFFFF, styrke));
-		t.glød(midt, 0.85F * størrelse, Tegner.dimmet(0x30A8D8FF, styrke));
-		// Fire lange og fire korte spisser, vendt mot den som ser.
-		Vec3 mot = t.kamera().subtract(midt).normalize();
-		Vec3 høyre = mot.cross(new Vec3(0, 1, 0)).normalize(), opp = høyre.cross(mot);
+	private void glimt(PoseStack.Pose p, VertexConsumer b, float størrelse, float styrke, float tid) {
+		skive(p, b, 3.2F * størrelse, medDekning(0xBFE4FF, 0.55F * styrke), medDekning(0xBFE4FF, 0));
+		skive(p, b, 1.1F * størrelse, medDekning(HVIT, styrke), medDekning(HVIT, 0));
+		// Fire lange og fire korte spisser.
 		for (int i = 0; i < 8; i++) {
-			double v = Math.PI / 4 * i + tid * 0.04;
-			double l = (i % 2 == 0 ? 2.6 : 1.3) * størrelse;
-			Vec3 til = midt.add(høyre.scale(Math.cos(v) * l)).add(opp.scale(Math.sin(v) * l));
-			t.stråle(midt, til, 0.13F * størrelse, Tegner.dimmet(0xFFFFFFFF, styrke), 0xFFFFFF);
+			spiss(p, b, (float) Math.PI / 4 * i + tid * 0.04F, 0, (i % 2 == 0 ? 5.5F : 2.6F) * størrelse, 0.2F * størrelse,
+				medDekning(HVIT, styrke), medDekning(HVIT, 0));
 		}
+	}
+
+	private void skive(PoseStack.Pose p, VertexConsumer b, float r, int inne, int ute) {
+		int n = 16;
+		for (int i = 0; i < n; i += 2) {
+			float v = (float) (Math.PI * 2 / n);
+			mot(p, b, 0, 0, inne);
+			mot(p, b, Mth.cos(v * i) * r, Mth.sin(v * i) * r, ute);
+			mot(p, b, Mth.cos(v * (i + 1)) * r, Mth.sin(v * (i + 1)) * r, ute);
+			mot(p, b, Mth.cos(v * (i + 2)) * r, Mth.sin(v * (i + 2)) * r, ute);
+		}
+	}
+
+	private void spiss(PoseStack.Pose p, VertexConsumer b, float vinkel, float fra, float til, float w, int inne, int ute) {
+		float c = Mth.cos(vinkel), s = Mth.sin(vinkel);
+		mot(p, b, c * fra - s * w, s * fra + c * w, inne);
+		mot(p, b, c * til, s * til, ute);
+		mot(p, b, c * til, s * til, ute);
+		mot(p, b, c * fra + s * w, s * fra - c * w, inne);
+	}
+
+	/** Et punkt ved stjernen, i planet som vender mot den som ser. */
+	private void mot(PoseStack.Pose p, VertexConsumer b, float h, float o, int farge) {
+		b.addVertex(p, midt.x + høyre.x * h + opp.x * o, midt.y + høyre.y * h + opp.y * o, midt.z + høyre.z * h + opp.z * o).setColor(farge);
+	}
+
+	private void motKamera(Vec3 kamera, Vec3 stjerne) {
+		midt.set((float) (stjerne.x - pos.x), (float) (stjerne.y - pos.y), (float) (stjerne.z - pos.z));
+		høyre.set((float) (kamera.x - stjerne.x), 0, (float) (kamera.z - stjerne.z));
+		opp.set(høyre.x, (float) (kamera.y - stjerne.y), høyre.z);
+		høyre.set(-høyre.z, 0, høyre.x);
+		if (høyre.lengthSquared() < 1.0E-4F) høyre.set(1, 0, 0);
+		høyre.normalize();
+		opp.cross(høyre).normalize();
 	}
 
 	/** Ringen som slår ut i enden når stjernen lander. */
-	private void regnbuering(Tegner t, float siden) {
-		float p = Math.clamp(siden / 34, 0, 1), vokst = 1 - (1 - p) * (1 - p) * (1 - p);
-		float styrke = Math.min(siden / 2, 1) * (1 - Form.myk((p - 0.3F) / 0.7F));
-		Vec3 midt = kurve.punkt(rader, 0).add(0, 0.6, 0);
-		float r = 0.4F + 4.6F * vokst, w = 0.12F + 0.16F * vokst;
+	private void regnbuering(PoseStack.Pose p, VertexConsumer b, float siden) {
+		float q = Math.clamp(siden / 34, 0, 1), vokst = 1 - (1 - q) * (1 - q) * (1 - q);
+		float styrke = 0.85F * Math.min(siden / 2, 1) * (1 - Form.myk((q - 0.35F) / 0.65F));
+		float r = 0.4F + 7.6F * vokst, w = 0.1F + 0.34F * vokst;
+		float x = mx[rader], y0 = my[rader] + 0.6F, z = mz[rader];
+		int n = 40;
 		for (int j = 0; j < STRIPER; j++) {
-			int f = Tegner.dimmet(0xE0000000 | FARGER[STRIPER - 1 - j], styrke);
-			t.ring(midt, r + j * w, r + (j + 1) * w, f, f, motEnden, siden * 0.12F);
+			int f = medDekning(FARGER[STRIPER - 1 - j], styrke);
+			for (int i = 0; i < n; i++) {
+				float c0 = Mth.cos((float) (Math.PI * 2 * i / n)), s0 = Mth.sin((float) (Math.PI * 2 * i / n));
+				float c1 = Mth.cos((float) (Math.PI * 2 * (i + 1) / n)), s1 = Mth.sin((float) (Math.PI * 2 * (i + 1) / n));
+				float a = r + j * w, e = a + w;
+				ring(p, b, x, y0, z, c0 * a, s0 * a, f);
+				ring(p, b, x, y0, z, c0 * e, s0 * e, f);
+				ring(p, b, x, y0, z, c1 * e, s1 * e, f);
+				ring(p, b, x, y0, z, c1 * a, s1 * a, f);
+			}
 		}
+	}
+
+	private void ring(PoseStack.Pose p, VertexConsumer b, float x, float y0, float z, float h, float o, int farge) {
+		b.addVertex(p, x - (float) kurve.dz() * h, y0 + o, z + (float) kurve.dx() * h).setColor(farge);
 	}
 
 	// --- Småting ---
 
 	private Vec3 stjerne(float tid) {
-		return kurve.punkt(Tid.stjerne(tid, rader), 0).add(0, 0.5, 0);
+		return kurve.punkt(Tid.stjernested(tid, rader), 0).add(0, 0.7, 0);
 	}
 
 	/** Midten av stripe j, i blokker fra midten av broen. */

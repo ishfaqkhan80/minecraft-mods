@@ -7,6 +7,7 @@
   "gjenstand": {
     "id": "slottsbombe",
     "navn": "Slottsbomben",
+    "navn_en": "Castle Bomb",
     "type": "kastbar",
     "nedkjøling_sek": 20,
     "stabel": 16,
@@ -58,5 +59,71 @@
     ]
   },
   "kode": "slottsbombe.Slottsbombe",
-  "klientkode": "slottsbombe.klient.SlottsbombeKlient"
+  "klientkode": "slottsbombe.klient.SlottsbombeKlient",
+  "tekster": {
+    "slottsbombe.borg.0": {
+      "no": "Kongeborgen",
+      "en": "The King's Castle"
+    },
+    "slottsbombe.borg.1": {
+      "no": "Vinterborgen",
+      "en": "The Winter Castle"
+    },
+    "slottsbombe.borg.2": {
+      "no": "Ørkenborgen",
+      "en": "The Desert Castle"
+    },
+    "slottsbombe.borg.3": {
+      "no": "Drageborgen",
+      "en": "The Dragon Castle"
+    },
+    "slottsbombe.borg.4": {
+      "no": "Havborgen",
+      "en": "The Sea Castle"
+    },
+    "slottsbombe.borg.5": {
+      "no": "Kirsebærborgen",
+      "en": "The Cherry Castle"
+    },
+    "slottsbombe.borg.6": {
+      "no": "Solborgen",
+      "en": "The Sun Castle"
+    },
+    "slottsbombe.borg.7": {
+      "no": "Romborgen",
+      "en": "The Space Castle"
+    },
+    "slottsbombe.nummer": {
+      "no": "nr. %s",
+      "en": "no. %s"
+    },
+    "slottsbombe.nei.bygd": {
+      "no": "Her står det noe fra før. Prøv et åpent sted.",
+      "en": "Something is already built here. Try an open spot."
+    },
+    "slottsbombe.nei.vann": {
+      "no": "Slottet kan ikke bygges på vann.",
+      "en": "The castle can't be built on water."
+    },
+    "slottsbombe.nei.kupert": {
+      "no": "Bakken er for ujevn her. Prøv et flatere sted.",
+      "en": "The ground is too uneven here. Try a flatter spot."
+    },
+    "slottsbombe.nei.grense": {
+      "no": "Slottet får ikke plass her.",
+      "en": "The castle doesn't fit here."
+    },
+    "slottsbombe.nei.vesener": {
+      "no": "Det er for mange dyr og monstre her.",
+      "en": "There are too many creatures here."
+    },
+    "slottsbombe.nei.opptatt": {
+      "no": "Vent til det forrige slottet er ferdig.",
+      "en": "Wait until the last castle is finished."
+    },
+    "slottsbombe.nei.borte": {
+      "no": "Bomben traff ingenting. Du fikk den tilbake.",
+      "en": "The bomb didn't land. You got it back."
+    }
+  }
 }

@@ -22,7 +22,7 @@ public class Kastet extends ThrowableItemProjectile {
 	private static final ResourceKey<EntityType<?>> NØKKEL =
 		ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(Modkjerne.ID, "kastet"));
 	public static final EntityType<Kastet> TYPE = Registry.register(BuiltInRegistries.ENTITY_TYPE, NØKKEL,
-		EntityType.Builder.<Kastet>of(Kastet::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(10).build(NØKKEL));
+		EntityType.Builder.<Kastet>of(Kastet::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(10).noSave().build(NØKKEL));
 
 	public Kastet(EntityType<? extends Kastet> type, Level level) {
 		super(type, level);
@@ -33,6 +33,12 @@ public class Kastet extends ThrowableItemProjectile {
 	}
 
 	static void init() {}
+
+	/** En portal ville laget en kopi i den andre verdenen, uten kobling til den som ble kastet. */
+	@Override
+	public boolean canUsePortal(boolean ogsåMedRytter) {
+		return false;
+	}
 
 	@Override
 	protected Item getDefaultItem() {

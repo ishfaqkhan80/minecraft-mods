@@ -1,6 +1,6 @@
 # Plan: ti kule Minecraft-mods
 
-**Status:** Svart hull-granaten er ferdig. Meteorstaven, Tors hammer, Bifrost, Slottsbomben og Tornado bygges. **Jedi-hansken, Tidsstopp, Skyggehæren og Titanen er satt på vent** og skal ikke startes før det er bestemt. Designet deres er ferdig.
+**Status:** De seks første modsene er ferdige: Svart hull-granaten, Tors hammer, Meteorstaven, Bifrost, Tornado og Slottsbomben. De er testet hver for seg og sammen. **Jedi-hansken, Tidsstopp, Skyggehæren og Titanen er satt på vent** og skal ikke startes før det er bestemt. Designet deres er ferdig.
 **Sist oppdatert:** 26. desember 2026
 
 ## Mål
@@ -290,3 +290,9 @@ Fra den første runden med forslag:
 - **Drømmeverdenen:** drømmer laget av det du gjorde den dagen
 - **Landsbydetektiven:** løs en ny sak i landsbyen hver gang
 - **Levende blokker:** blokker som sprer seg etter regler du bestemmer
+
+## Etter de seks første modsene
+
+- [ ] **Meny i spillet.** En tast åpner en skjerm med alle installerte mods: bilde, navn, kort forklaring, knapp for å hente gjenstanden (når spilleren har lov), knapp for å angre, og innstillinger for risting og effekter. Ligger i kjernen, så nye mods dukker opp der av seg selv.
+- [ ] **Engelsk overalt.** Alt spilleren ser, er på engelsk uansett språk i spillet: navn, meldinger, beskrivelser, kommandoer og README. Oppskriftsformatet og malen i skillen følger etter.
+- [ ] **Modpakke.** En `.mrpack` med modsene, Fabric og Fabric API, laget av et skript i skillen. Undersøk om Sodium finnes for versjonen og virker sammen med effektene.

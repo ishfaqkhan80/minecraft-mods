@@ -6,7 +6,9 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
 /** Hvilke blokker som bærer broen, regnet ut én gang. Bare luft fylles. */
 record Byggeplan(int rader, List<Plate> plater, long[] kjenn) {
@@ -20,7 +22,13 @@ record Byggeplan(int rader, List<Plate> plater, long[] kjenn) {
 	static final long BAKKE = Long.MAX_VALUE;
 
 	static Byggeplan lag(ServerLevel level, Kurve k) {
-		int rader = måleRader(level, k);
+		return lag(level, k, null);
+	}
+
+	/** Fri er boksen til den som skyter. Rutene den står i, for eksempel med en stige eller en dør, sperrer ikke broen. */
+	static Byggeplan lag(ServerLevel level, Kurve k, @Nullable AABB fri) {
+		int rader = måleRader(level, k, fri);
+		if (rader < 1) return new Byggeplan(0, List.of(), new long[0]);
 		double ax = k.x(0, 0), az = k.z(0, 0), bx = k.x(rader, 0), bz = k.z(rader, 0);
 		List<Plate> plater = new ArrayList<>();
 		for (int x = (int) Math.floor(Math.min(ax, bx)) - 4; x <= Math.max(ax, bx) + 4; x++) {
@@ -51,26 +59,26 @@ record Byggeplan(int rader, List<Plate> plater, long[] kjenn) {
 		return new Byggeplan(rader, List.copyOf(plater), kjenn);
 	}
 
-	/** Broen stopper der midten er sperret to rader på rad, og ved kanten av det som er lastet. */
-	private static int måleRader(ServerLevel level, Kurve k) {
+	/** Broen stopper der midten er sperret to rader på rad, og ved kanten av det som er lastet. Den første raden er bak spilleren, og teller ikke. */
+	private static int måleRader(ServerLevel level, Kurve k, @Nullable AABB fri) {
 		int rader = Math.max((int) Math.round(k.lengde()), 1);
 		int sperret = 0;
-		for (int i = 0; i < rader; i++) {
+		for (int i = 1; i < rader; i++) {
 			BlockPos pos = BlockPos.containing(k.punkt(i + 0.5, 0));
 			if (!level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) return i;
-			sperret = erSperret(level, k, i + 0.5) ? sperret + 1 : 0;
+			sperret = erSperret(level, k, i + 0.5, fri) ? sperret + 1 : 0;
 			if (sperret == 2) return i - 1;
 		}
 		return rader - sperret;
 	}
 
-	private static boolean erSperret(ServerLevel level, Kurve k, double s) {
+	private static boolean erSperret(ServerLevel level, Kurve k, double s, @Nullable AABB fri) {
 		double h = k.høyde(s), fra = h + 0.55, til = h + 1.8;
 		int x = (int) Math.floor(k.x(s, 0)), z = (int) Math.floor(k.z(s, 0));
 		for (int y = (int) Math.floor(fra) - 1; y <= til; y++) {
 			BlockPos pos = new BlockPos(x, y, z);
 			BlockState state = level.getBlockState(pos);
-			if (state.getBlock() instanceof BroBlokk) continue;
+			if (state.getBlock() instanceof BroBlokk || fri != null && fri.intersects(new AABB(pos))) continue;
 			VoxelShape form = state.getCollisionShape(level, pos);
 			if (!form.isEmpty() && y + form.bounds().maxY > fra && y + form.bounds().minY < til) return true;
 		}
@@ -83,7 +91,7 @@ record Byggeplan(int rader, List<Plate> plater, long[] kjenn) {
 	private static Plate plate(ServerLevel level, int x, int z, double h, int rad) {
 		int n = (int) Math.round(h * 16), y = Math.floorDiv(n - 1, 16), topp = n - y * 16;
 		BlockPos pos = new BlockPos(x, y, z);
-		if (!level.isLoaded(pos)) return null;
+		if (!level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) return null;
 		if (erLedig(level, pos)) return new Plate(pos, topp, rad);
 		if (bærer(level, pos, h) || !erLedig(level, pos.above())) return null;
 		// Noe står i veien uten å bære, som gress eller vann. Heng platen fra ruten over.

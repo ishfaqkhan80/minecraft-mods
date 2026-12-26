@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "samspill_test",
+	"version": "1.0.0",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["samspill.SamspillTest"],
+		"fabric-client-gametest": ["samspill.SamspillBilder"]
+	}
+}

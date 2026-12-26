@@ -16,7 +16,7 @@ For Minecraft Java Edition 26.4.1 med Fabric.
 | 🖐️ | **Jedi-hansken** *(kommer senere)* | Løft og kast ting med tankekraft |
 | 🌈 | **Bifrost** | Skyt ut en regnbuebro og løp over den |
 
-> **Status:** Modsene er under utvikling. De som er klare, ligger i mappen `dist/`. Er mappen tom eller borte, er ingen klare ennå.
+> **Status:** Seks mods er klare og ligger i mappen `dist/`. De fire merket *(kommer senere)* er ikke laget ennå.
 
 ## 🚀 Installer
 
@@ -34,7 +34,7 @@ For Minecraft Java Edition 26.4.1 med Fabric.
 
 Skriptet installerer Fabric, Fabric API og alle modsene i `dist/`. Det kan kjøres flere ganger. Verdenene dine blir ikke rørt, og gamle versjoner av modsene flyttes til `mods-gammelt` i stedet for å slettes.
 
-**Prøv modsene i en ny verden først.** Flere av dem ødelegger terrenget med vilje.
+**Prøv modsene i en ny verden først.** Flere av dem ødelegger terrenget med vilje. Skriv `/kulemods angre` i chatten for å sette tilbake den siste ødeleggelsen. Den husker de 20 siste, til du lukker verdenen.
 
 ## 🔄 Oppdater
 

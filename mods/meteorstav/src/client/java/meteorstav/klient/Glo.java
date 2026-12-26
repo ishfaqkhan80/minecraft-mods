@@ -18,13 +18,13 @@ final class Glo {
 
 	private Glo() {}
 
-	/** En lysflekk som alltid vender mot spilleren. */
-	static void skive(Tegner t, Vec3 midt, float radius, int farge) {
+	/** En lysflekk som alltid vender mot spilleren, med én farge i midten og én halvveis ut. */
+	static void skive(Tegner t, Vec3 midt, float radius, int farge, int halv) {
 		if (radius <= 0.01F || farge >>> 24 == 0) return;
 		Vector3f mot = t.kamera().subtract(midt).toVector3f().normalize();
 		Vector3f h = new Vector3f(mot).cross(0, Math.abs(mot.y) > 0.98F ? 0 : 1, Math.abs(mot.y) > 0.98F ? 1 : 0).normalize();
 		Vector3f o = new Vector3f(h).cross(mot);
-		int halv = Tegner.dimmet(farge, 0.4F), ute = farge & 0xFFFFFF;
+		int ute = halv & 0xFFFFFF;
 		t.former(midt, RenderTypes.lightning(), (p, b) -> {
 			for (int i = 0; i < DELER; i++) {
 				float a0 = Mth.TWO_PI * i / DELER, a1 = Mth.TWO_PI * (i + 1) / DELER;
@@ -44,29 +44,53 @@ final class Glo {
 			h.x * x3 + o.x * y3, h.y * x3 + o.y * y3, h.z * x3 + o.z * y3, c1);
 	}
 
-	/** Et bånd med lys kjerne og myke kanter, vendt mot spilleren. Uro får det til å flakke som ild. */
-	static void bånd(Tegner t, Vec3 fra, Vec3 langs, float breddeFra, float breddeTil, int fargeFra, int fargeTil, float uro, float fase) {
-		if ((fargeFra >>> 24) + (fargeTil >>> 24) == 0 || langs.lengthSqr() < 0.01) return;
+	/** Et rett bånd med lys midtlinje og myke kanter, vendt mot spilleren. */
+	static void bånd(Tegner t, Vec3 fra, Vec3 langs, float breddeFra, float breddeTil, int fargeFra, int fargeTil) {
+		stripe(t, fra, langs, breddeFra, breddeTil, new float[] {0, 1}, new int[] {fargeFra, fargeFra & 0xFFFFFF}, new int[] {fargeTil, fargeTil & 0xFFFFFF}, 0, 0);
+	}
+
+	/**
+	 * Ild som flakker: kjernefargen innerst, så gult, midtfargen og rødt. Alt er én flate. Glødende flater skriver
+	 * dybde, så flere bånd oppå hverandre ville ha skåret firkanter ut av hverandre.
+	 */
+	static void flamme(Tegner t, Vec3 fra, Vec3 langs, float breddeFra, float breddeTil, float alfa, int kjerne, int midt, float uro, float fase) {
+		int ytterst = bland(midt, 0xC42A12, 0.7F) & 0xFFFFFF;
+		stripe(t, fra, langs, breddeFra, breddeTil, new float[] {0, 0.25F, 0.55F, 1},
+			new int[] {med(kjerne, 0.95F * alfa), med(bland(kjerne, midt, 0.5F), 0.85F * alfa), med(midt, 0.5F * alfa), ytterst},
+			new int[] {med(midt, 0.25F * alfa), med(midt, 0.16F * alfa), med(ytterst, 0.08F * alfa), ytterst}, uro, fase);
+	}
+
+	private static int med(int rgb, float alfa) {
+		return (int) (Math.clamp(alfa, 0, 1) * 255) << 24 | rgb & 0xFFFFFF;
+	}
+
+	private static void stripe(Tegner t, Vec3 fra, Vec3 langs, float breddeFra, float breddeTil, float[] trinn, int[] først, int[] sist, float uro, float fase) {
+		if (langs.lengthSqr() < 0.01) return;
 		Vec3 sideveis = langs.cross(t.kamera().subtract(fra.add(langs.scale(0.5))));
 		if (sideveis.lengthSqr() < 1.0E-6) return;
 		Vector3f s = sideveis.normalize().toVector3f(), d = langs.toVector3f();
-		int n = 14;
+		int n = uro == 0 ? 6 : 28;
 		t.former(fra, RenderTypes.lightning(), (p, b) -> {
 			for (int i = 0; i < n; i++) {
 				float q0 = (float) i / n, q1 = (float) (i + 1) / n;
 				float m0 = uro * q0 * Mth.sin(q0 * 11 - fase), m1 = uro * q1 * Mth.sin(q1 * 11 - fase);
-				float w0 = Mth.lerp(q0, breddeFra, breddeTil) * (1 + 0.18F * uro * Mth.sin(q0 * 23 - fase * 1.7F));
-				float w1 = Mth.lerp(q1, breddeFra, breddeTil) * (1 + 0.18F * uro * Mth.sin(q1 * 23 - fase * 1.7F));
-				int c0 = bland(fargeFra, fargeTil, q0), c1 = bland(fargeFra, fargeTil, q1);
 				for (int k = -1; k <= 1; k += 2) {
-					flate(p, b,
-						d.x * q0 + s.x * m0, d.y * q0 + s.y * m0, d.z * q0 + s.z * m0, c0,
-						d.x * q1 + s.x * m1, d.y * q1 + s.y * m1, d.z * q1 + s.z * m1, c1,
-						d.x * q1 + s.x * (m1 + k * w1), d.y * q1 + s.y * (m1 + k * w1), d.z * q1 + s.z * (m1 + k * w1), c1 & 0xFFFFFF,
-						d.x * q0 + s.x * (m0 + k * w0), d.y * q0 + s.y * (m0 + k * w0), d.z * q0 + s.z * (m0 + k * w0), c0 & 0xFFFFFF);
+					float w0 = k * bredde(breddeFra, breddeTil, q0, uro, fase + k), w1 = k * bredde(breddeFra, breddeTil, q1, uro, fase + k);
+					for (int j = 0; j + 1 < trinn.length; j++) {
+						float a0 = m0 + w0 * trinn[j], a1 = m1 + w1 * trinn[j], c0 = m0 + w0 * trinn[j + 1], c1 = m1 + w1 * trinn[j + 1];
+						flate(p, b,
+							d.x * q0 + s.x * a0, d.y * q0 + s.y * a0, d.z * q0 + s.z * a0, bland(først[j], sist[j], q0),
+							d.x * q1 + s.x * a1, d.y * q1 + s.y * a1, d.z * q1 + s.z * a1, bland(først[j], sist[j], q1),
+							d.x * q1 + s.x * c1, d.y * q1 + s.y * c1, d.z * q1 + s.z * c1, bland(først[j + 1], sist[j + 1], q1),
+							d.x * q0 + s.x * c0, d.y * q0 + s.y * c0, d.z * q0 + s.z * c0, bland(først[j + 1], sist[j + 1], q0));
+					}
 				}
 			}
 		});
+	}
+
+	private static float bredde(float fra, float til, float q, float uro, float fase) {
+		return Mth.lerp(q, fra, til) * (1 + 0.16F * Math.min(uro, 1) * (Mth.sin(q * 23 - fase * 1.7F) + 0.6F * Mth.sin(q * 41 - fase * 2.6F)) * Math.min(q * 4, 1));
 	}
 
 	/** En ring på bakken som følger terrenget. Andel under 1 tegner bare en del av sirkelen. */

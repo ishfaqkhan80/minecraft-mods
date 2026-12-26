@@ -88,3 +88,11 @@ Lynets form, hvilken side returbuen svinger mot, blåtonen (± 12° fargevinkel)
 - **Lynbue:** tegnet, taggete bånd mellom to punkter.
 - **Tegnet gjenstand i fart:** hammermodellen i valgfri posisjon og rotasjon uten entitet.
 - **Tom hånd mens hammeren flyr:** krever en betinget gjenstandsmodell, som malen ikke lager i dag. Reserve: vis hammeren i hånden med nedkjøling.
+
+## Endret under byggingen
+- **Målene velges i det hammeren kastes**, ikke ved hvert hopp. Da holder det med én melding. Hammeren og lynet følger fiendene der de er, så det synes ikke.
+- **Hammeren er en ekte 3D-modell** i hånden og i lufta. Et flatt bilde ville vist kanten til den som kaster. Bildet brukes i inventaret, og hånden er tom mens hammeren flyr.
+- **Eget lys (`Lys`)** i stedet for `Tegner.lyn` og `Tegner.ring`: mykere kanter, greiner, og ingen hull der lys overlapper.
+- **Buene lever i 9 ticks** og blir igjen som tynne tråder til det store lynet er over, så hele kjeden synes. Ingen gjennomsiktige kuler eller ringer mot kameraet, bare lyn og ringer langs bakken.
+- **Himmelen mørkner** mens lynet hopper.
+- **Korteste flukt regnes som 2 blokker**, så hammeren ikke hopper når kasteren står helt inntil en vegg.

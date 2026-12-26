@@ -1,8 +1,11 @@
 package modkjerne.test;
 
 import java.util.concurrent.locks.LockSupport;
+import modkjerne.Modkjerne;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -47,7 +50,25 @@ public final class Testsone {
 		}
 		// Testserveren går så fort den kan. Uten denne pausen er tidsfristen ute før området er laget.
 		LockSupport.parkNanos(15_000_000L);
-		test.runAfterDelay(1, () -> nårKlar(test, resten));
+		etter(test, 1, () -> nårKlar(test, resten));
+	}
+
+	/**
+	 * Gjør noe om et antall steg. Bruk alltid denne, aldri {@code test.runAfterDelay}: Den legger nye steg i en liste
+	 * spillet går gjennom akkurat da, så steg blir tilfeldig kjørt to ganger eller hoppet over (26.4.1).
+	 */
+	public static void etter(GameTestHelper test, int steg, Runnable gjør) {
+		test.startSequence().thenExecuteAfter(steg, () -> {
+			try {
+				gjør.run();
+			} catch (GameTestAssertException feil) {
+				throw feil;
+			} catch (RuntimeException feil) {
+				// Ellers ville feilen stoppet hele testserveren.
+				Modkjerne.LOGG.error("Testen krasjet", feil);
+				throw test.assertionException(Component.literal("Testen krasjet: " + feil));
+			}
+		});
 	}
 
 	private boolean erKlar() {

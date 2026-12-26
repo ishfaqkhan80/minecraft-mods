@@ -1,0 +1,42 @@
+// Prøver de ferdige filene i dist/ sammen, slik de ligger i en vanlig mods-mappe.
+// Tas bare med når -Psamspill=<id,id,...> er satt. Bruk skriptet samspill.sh.
+plugins { id 'net.fabricmc.fabric-loom' }
+
+def ider = (project.property('samspill') as String).split(',') as List
+
+loom { splitEnvironmentSourceSets() }
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'samspill_test'
+		enableGameTests = true
+		enableClientGameTests = true
+		eula = true // https://aka.ms/MinecraftEULA
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Kjernen er bare til kompilering. Når spillet kjører, kommer den fra de ferdige filene.
+	gametestCompileOnly project(':core')
+	gametestRuntimeOnly fileTree(rootProject.file('dist')) { ider.each { include "${it}-*.jar" } }
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 25
+}
+
+tasks.matching { it.name in ['runGameTest', 'runClientGameTest'] }.configureEach {
+	def verden = layout.buildDirectory.dir('run/gameTest/world').get().asFile
+	doFirst { verden.deleteDir() }
+}
+// Testene får vite hvilke mods som skal være med, så en som mangler blir oppdaget.
+loom.runs.configureEach { vmArg "-Dsamspill=${ider.join(',')}" }

@@ -10,9 +10,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.NeutralMob;
-import net.minecraft.world.entity.npc.Npc;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -28,22 +25,11 @@ final class Siktet {
 
 	private Siktet() {}
 
-	/**
-	 * Monstre, og alt som angriper kasteren akkurat nå. Aldri spillere, kjæledyr, landsbyboere eller noe med navnelapp.
-	 * Rolige endermenn og andre nøytrale monstre er fredet til de blir sinte.
-	 */
-	static boolean gyldig(Entity e, Player kaster) {
-		if (!(e instanceof LivingEntity l) || !l.isAlive() || e instanceof Player || e instanceof Npc) return false;
-		if (e.hasCustomName() || Vern.harEier(e)) return false;
-		boolean angriper = e instanceof Mob m && m.getTarget() == kaster;
-		return angriper || Vern.erFiende(e) && !(e instanceof NeutralMob);
-	}
-
 	/** Det første i siktelinjen: en fiende, eller null hvis veggen kommer først eller det bare er luft. */
 	static LivingEntity første(ServerLevel level, Player kaster, Vec3 fra, Vec3 til) {
 		LivingEntity best = null;
 		double nærmest = Double.MAX_VALUE;
-		for (Entity e : level.getEntities(kaster, new AABB(fra, til).inflate(1), x -> gyldig(x, kaster))) {
+		for (Entity e : level.getEntities(kaster, new AABB(fra, til).inflate(1), x -> Vern.erMål(x, kaster))) {
 			AABB boks = e.getBoundingBox().inflate(SLINGRING);
 			double d = boks.contains(fra) ? 0 : boks.clip(fra, til).map(p -> p.distanceToSqr(fra)).orElse(Double.MAX_VALUE);
 			if (d < nærmest && ser(level, kaster, fra, e)) {
@@ -64,7 +50,7 @@ final class Siktet {
 			Vec3 fra = kjede.getLast().getBoundingBox().getCenter();
 			record Kandidat(LivingEntity e, Vec3 midt, double avstand) {}
 			LivingEntity neste = level.getEntities(kaster, AABB.ofSize(fra, HOPP_RADIUS * 2, HOPP_RADIUS * 2, HOPP_RADIUS * 2),
-					x -> !brukt.contains(x) && gyldig(x, kaster)).stream()
+					x -> !brukt.contains(x) && Vern.erMål(x, kaster)).stream()
 				.map(x -> {
 					Vec3 midt = x.getBoundingBox().getCenter();
 					// Er to like nære, avgjør seed hvem som tas først.

@@ -26,7 +26,7 @@ import org.joml.Vector3d;
 /** Stjernen som tennes, kloden som vokser, smellet, og krateret som ligger igjen og gløder. */
 final class MeteorstavVisning extends KlientEffekt {
 	private static final int KREM = 0xFFF6C8, GUL = 0xFFC93A, ILD = 0xFF7A18, RØD = 0xC42A12, DIAMANT = 0x5FF0E6;
-	private static final int SPREKKER = 10, LEDD = 8;
+	private static final int SPREKKER = 10, LEDD = 20;
 	private static final BlockState[] STEIN = {Blocks.MAGMA_BLOCK.defaultBlockState(), Blocks.BLACKSTONE.defaultBlockState(),
 		Blocks.MAGMA_BLOCK.defaultBlockState(), Blocks.SMOOTH_BASALT.defaultBlockState(), Blocks.OBSIDIAN.defaultBlockState()};
 
@@ -80,7 +80,7 @@ final class MeteorstavVisning extends KlientEffekt {
 				sprekkX[i * (LEDD + 1) + j] = Mth.cos(a) * r;
 				sprekkZ[i * (LEDD + 1) + j] = Mth.sin(a) * r;
 				r += steg;
-				a += (tilfeldig.nextFloat() - 0.5F) * 0.42F;
+				a += (tilfeldig.nextFloat() - 0.5F) * 0.3F;
 			}
 		}
 	}
@@ -112,6 +112,14 @@ final class MeteorstavVisning extends KlientEffekt {
 	private void flammendeStav() {
 		Entity e = level.getEntity(data.getIntOr("kaster", -1));
 		if (e == null) return;
+		var mc = Minecraft.getInstance();
+		if (e == mc.player && mc.options.getCameraType().isFirstPerson()) {
+			// Ved staven i hånden, ikke midt i synsfeltet.
+			Vec3 frem = e.getViewVector(1), side = frem.cross(new Vec3(0, 1, 0)).normalize();
+			Vec3 p = e.getEyePosition().add(frem.scale(1.1)).add(side.scale(0.95)).add(0, -0.45 + tilfeldig.nextDouble() * 0.5, 0);
+			partikkel(ParticleTypes.SMALL_FLAME, p.x, p.y, p.z, 0, 0.03, 0);
+			return;
+		}
 		for (int i = 0; i < 3; i++) {
 			double a = alder * 0.55 + i * Math.PI * 2 / 3;
 			partikkel(i == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME, e.getX() + Math.cos(a) * 0.9, e.getY() + 0.2 + alder * 0.11,
@@ -148,9 +156,9 @@ final class MeteorstavVisning extends KlientEffekt {
 			partikkel(smuler, pos.x + Math.cos(a) * r, pos.y + 0.2, pos.z + Math.sin(a) * r, Math.cos(a) * 6, 5 + tilfeldig.nextDouble() * 6, Math.sin(a) * 6);
 		}
 		for (int i = 0; i < 40; i++) partikkel(ParticleTypes.LAVA, pos.x + tilfeldig.nextGaussian() * 2, pos.y + 1, pos.z + tilfeldig.nextGaussian() * 2, 0, 0, 0);
-		for (int i = 0; i < 12; i++) {
-			double a = Math.PI * 2 * i / 12;
-			partikkel(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.x + Math.cos(a) * 3, pos.y + 0.5, pos.z + Math.sin(a) * 3, Math.cos(a) * 0.09, 0.09, Math.sin(a) * 0.09);
+		for (int i = 0; i < 28; i++) {
+			double a = Math.PI * 2 * i / 28, fart = i % 2 == 0 ? 0.22 : 0.1;
+			partikkel(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.x + Math.cos(a) * 3, pos.y + 0.5, pos.z + Math.sin(a) * 3, Math.cos(a) * fart, 0.06, Math.sin(a) * fart);
 		}
 	}
 
@@ -162,7 +170,7 @@ final class MeteorstavVisning extends KlientEffekt {
 				partikkel(ParticleTypes.SMALL_FLAME, pos.x + x, pos.y + bakke.høyde(x, z) + 0.15, pos.z + z, 0, 0.02, 0);
 			}
 		}
-		if (alder < 125 && alder % 2 == 0) {
+		if (alder < 130) {
 			partikkel(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.x + tilfeldig.nextGaussian() * 1.4, pos.y + bunn + 1.5, pos.z + tilfeldig.nextGaussian() * 1.4, 0, 0.1, 0);
 		}
 		if (alder == Tid.SPREKK) {
@@ -223,7 +231,7 @@ final class MeteorstavVisning extends KlientEffekt {
 			Glo.bakkering(pose, b, h, 5.3F, 5.9F, ild & 0xFFFFFF, ild, brent);
 			Glo.bakkering(pose, b, h, 5.9F, 6.25F, ild, ild & 0xFFFFFF, brent);
 			// Indre ring: krymper mot midten til meteoren er fremme.
-			Glo.bakkering(pose, b, h, Math.max(r - 0.55F, 0), r, krem & 0xFFFFFF | farge(0, 0), krem, 1);
+			Glo.bakkering(pose, b, h, Math.max(r - 0.55F, 0), r, KREM, krem, 1);
 			Glo.bakkering(pose, b, h, r, r + 0.7F, farge(ILD, 0.8F * styrke * brent), ILD, 1);
 			// Skinnet fra meteoren på bakken.
 			Glo.bakkering(pose, b, h, 0, 5 + 6 * p, glød, glød & 0xFFFFFF, 1);
@@ -235,39 +243,36 @@ final class MeteorstavVisning extends KlientEffekt {
 	}
 
 	private void meteor(Tegner t, float tid) {
-		float tent = Bane.vokst(tid);
+		float tent = Bane.tent(tid);
 		if (tent <= 0) return;
 		float ute = igjen(tid, Tid.SMELL, 22), p = Math.clamp((tid - Tid.FALL) / (Tid.SMELL - Tid.FALL), 0, 1);
 		Bane.meteor(retning, tid, v);
 		Vec3 m = pos.add(v.x, v.y, v.z);
 		if (ute > 0) {
-			// Halen: tre lag ild som flakker, og en tynn stripe helt opp til der stjernen ble tent.
-			double fløyet = new Vec3(v.x, v.y, v.z).length();
-			float lengde = Math.min((float) (92.5 - fløyet), 46);
-			float a = ute * tent;
-			Glo.bånd(t, m, opp.scale(92.5 - fløyet + 1), 1.2F, 0.5F, farge(ILD, 0.55F * a), farge(RØD, 0.12F * a), 0.4F, tid * 0.5F);
-			Glo.bånd(t, m, opp.scale(lengde + 2), 7.5F * tent, 1.5F, farge(RØD, 0.75F * a), RØD, 1.6F, tid * 0.9F);
-			Glo.bånd(t, m, opp.scale(lengde * 0.75 + 2), 5.4F * tent, 0.8F, farge(ILD, 0.8F * a), ILD, 1.1F, tid * 1.3F + 2);
-			Glo.bånd(t, m, opp.scale(lengde * 0.45 + 2), 3.4F * tent, 0.3F, farge(KREM, 0.8F * a), GUL, 0.7F, tid * 1.8F + 4);
+			// Halen: hvit i midten, rød ytterst, og en tynn stripe videre opp til der stjernen ble tent.
+			double fløyet = 92.5 - new Vec3(v.x, v.y, v.z).length();
+			float lengde = Math.min((float) (16 + fløyet), 48) * tent, a = ute * tent;
+			Glo.flamme(t, m, opp.scale(lengde), 8 * tent, 1.2F, a, KREM, ILD, 1.3F, tid * 1.1F);
+			if (fløyet > lengde) Glo.bånd(t, m.add(opp.scale(lengde)), opp.scale(fløyet - lengde), 0.9F, 0.4F, farge(ILD, 0.35F * a), farge(RØD, 0.1F * a));
 		}
 		float glans = tent * igjen(tid, Tid.SMELL, 9);
 		if (glans > 0) {
 			// Stjernen: stor nok til å synes på lang avstand, og avløses av kloden når den kommer nær.
-			float blink = 1 + 0.12F * Mth.sin(tid * 1.1F);
-			Vec3 foran = m.add(t.kamera().subtract(m).normalize().scale(4.6 * tent));
-			Glo.skive(t, m, (11 + 2 * p) * tent * blink, farge(ILD, 0.6F * glans));
-			Glo.skive(t, foran, (9 - 2 * p) * tent * blink, farge(GUL, (0.55F - 0.3F * p) * glans));
+			float blink = 1 + 0.12F * Mth.sin(tid * 1.1F), nær = Bane.myk(p * 1.4F);
+			Vec3 foran = m.add(t.kamera().subtract(m).normalize().scale(7 * tent));
+			Glo.skive(t, m, (13 + 3 * p) * tent * blink, farge(ILD, 0.75F * glans), farge(ILD, 0.4F * glans));
+			Glo.skive(t, foran, (10 - 2 * p) * tent * blink, farge(KREM, (0.95F - 0.75F * nær) * glans), farge(GUL, (0.85F - 0.65F * nær) * glans));
 			float stjerne = glans * igjen(tid, Tid.FALL, 26);
 			for (int i = 0; i < 2 && stjerne > 0; i++) {
 				Vec3 arm = i == 0 ? new Vec3(0, 16, 0) : new Vec3(-opp.z, 0, opp.x).normalize().scale(16);
-				Glo.bånd(t, foran, arm, 1.1F, 0.1F, farge(KREM, 0.9F * stjerne), ILD, 0, 0);
-				Glo.bånd(t, foran, arm.scale(-1), 1.1F, 0.1F, farge(KREM, 0.9F * stjerne), ILD, 0, 0);
+				Glo.bånd(t, foran, arm, 1.3F, 0.1F, farge(KREM, 0.95F * stjerne), ILD);
+				Glo.bånd(t, foran, arm.scale(-1), 1.3F, 0.1F, farge(KREM, 0.95F * stjerne), ILD);
 			}
 		}
 		float r = Bane.kjerneRadius(tid);
 		if (r > 0.02F) {
 			Bane.kjerne(retning, tid, vann ? -4 : bunn + 1.4, v);
-			int varm = Glo.bland(0xFF000000 | ILD, 0xFF000000 | KREM, tid < Tid.SMELL ? 0.35F + 0.65F * p : igjen(tid, Tid.SMELL, 26));
+			int varm = Glo.bland(0xFF000000 | ILD, 0xFF000000 | GUL, tid < Tid.SMELL ? 0.3F + 0.7F * p : igjen(tid, Tid.SMELL, 26));
 			t.kule(pos.add(v.x, v.y, v.z), r, Glo.bland(0xFF000000 | RØD, varm, igjen(tid, Tid.SPREKK, 40)));
 		}
 	}
@@ -294,20 +299,15 @@ final class MeteorstavVisning extends KlientEffekt {
 		float ut = 1 - (float) Math.exp(-s * 0.35F);
 		if (s < 18) {
 			float a = igjen(s, 0, 18) * blaff;
-			Glo.skive(t, pos.add(0, 2.5, 0), 8 + 16 * ut, farge(ILD, 0.95F * a));
-			Glo.skive(t, pos.add(0, 2.5, 0), 5 + 8 * ut, farge(KREM, a * igjen(s, 0, 10)));
+			Glo.skive(t, pos.add(0, 2.5, 0), 8 + 16 * ut, farge(KREM, a * igjen(s, 2, 12)), farge(ILD, 0.8F * a));
 		}
 		if (s < 34) {
 			// Ildsøylen som slår opp av krateret.
-			float a = igjen(s, 4, 30) * Math.min(s / 2, 1), h = 8 + 24 * ut;
-			Vec3 fot = pos.add(0, -2, 0);
-			int ytre = vann ? 0x7FC4FF : RØD, indre = vann ? 0xE8FAFF : GUL;
-			Glo.bånd(t, fot, new Vec3(0, h, 0), 6.5F, 9, farge(ytre, 0.7F * a), ytre, 1.4F, s * 0.7F);
-			Glo.bånd(t, fot, new Vec3(0, h * 0.8, 0), 4, 5.5F, farge(vann ? 0xB8E4FF : ILD, 0.8F * a), ILD, 1.1F, s + 2);
-			Glo.bånd(t, fot, new Vec3(0, h * 0.55, 0), 2.4F, 2.8F, farge(indre, 0.8F * a * igjen(s, 2, 18)), indre, 0.7F, s * 1.3F + 4);
+			float a = igjen(s, 4, 30) * Math.min(s / 2, 1) * (dempet ? 0.5F : 1), h = 8 + 24 * ut;
+			Glo.flamme(t, pos.add(0, -2, 0), new Vec3(0, h, 0), 6.5F, 9, a, vann ? 0xE8FAFF : KREM, vann ? 0x7FC4FF : ILD, 1.4F, s * 0.8F);
 		}
 		if (s < 16) {
-			float r = Bane.trykkbølge(s + Tid.SMELL), a = igjen(s, 3, 13);
+			float r = Bane.trykkbølge(s + Tid.SMELL), a = igjen(s, 3, 13) * (dempet ? 0.5F : 1);
 			int kant = farge(vann ? 0xE8FAFF : KREM, 0.9F * a), etter = farge(vann ? 0x7FC4FF : ILD, 0.7F * a);
 			t.former(pos.add(0, 0.12, 0), RenderTypes.lightning(), (pose, b) -> {
 				Glo.Høyde h = bakke::høyde;
@@ -336,8 +336,8 @@ final class MeteorstavVisning extends KlientEffekt {
 				float x0 = sprekkX[k], z0 = sprekkZ[k], x1 = Mth.lerp(s0, x0, sprekkX[k + 1]), z1 = Mth.lerp(s0, z0, sprekkZ[k + 1]);
 				float dx = x1 - x0, dz = z1 - z0, l = Math.max((float) Math.sqrt(dx * dx + dz * dz), 0.01F);
 				float y1 = Mth.lerp(s0, sprekkY[k], sprekkY[k + 1]);
-				int c0 = farge(Glo.bland(ILD, KREM, q0), a * (0.3F + 0.7F * q0)), c1 = farge(Glo.bland(ILD, KREM, q1), a * (0.3F + 0.7F * q1) * (j == LEDD - 1 ? 0 : 1));
-				Glo.strøk(pose, b, x0, sprekkY[k], z0, 0.12F + 0.34F * q0, c0, x1, y1, z1, 0.12F + 0.34F * q1, c1, -dz / l, dx / l);
+				int c0 = farge(Glo.bland(RØD, GUL, q0), a * (0.3F + 0.7F * q0)), c1 = farge(Glo.bland(RØD, GUL, q1), a * (0.3F + 0.7F * q1) * (j == LEDD - 1 ? 0 : 1));
+				Glo.strøk(pose, b, x0, sprekkY[k], z0, 0.08F + 0.22F * q0, c0, x1, y1, z1, 0.08F + 0.22F * q1, c1, -dz / l, dx / l);
 			}
 		});
 	}
@@ -348,7 +348,7 @@ final class MeteorstavVisning extends KlientEffekt {
 		if (a <= 0) return;
 		Vec3 kilde = pos.add(0, vann ? 0.2 : bunn + 1, 0);
 		float støt = igjen(s, 0, 14);
-		Glo.bånd(t, kilde, new Vec3(0, 7 + 5 * Bane.myk(s / 12), 0), 0.9F + støt, 0.5F, farge(DIAMANT, 0.6F * a), DIAMANT, 0.12F, s * 0.2F);
-		Glo.skive(t, kilde.add(0, 0.6, 0), 2 + 3 * støt, farge(DIAMANT, (0.4F + 0.4F * støt) * a));
+		Glo.bånd(t, kilde, new Vec3(0, 7 + 5 * Bane.myk(s / 12), 0), 0.9F + støt, 0.5F, farge(DIAMANT, 0.6F * a), DIAMANT);
+		Glo.skive(t, kilde.add(0, 0.6, 0), 2 + 3 * støt, farge(DIAMANT, (0.4F + 0.4F * støt) * a), farge(DIAMANT, (0.16F + 0.16F * støt) * a));
 	}
 }

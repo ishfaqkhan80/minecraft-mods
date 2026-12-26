@@ -4,7 +4,7 @@
 	"version": "1.0.0",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-gametest": ["tornado.TornadoTest"],
+		"fabric-gametest": ["tornado.TornadoTest", "tornado.BaneTest"],
 		"fabric-client-gametest": ["tornado.TornadoBilder"]
 	}
 }

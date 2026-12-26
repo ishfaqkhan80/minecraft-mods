@@ -4,12 +4,17 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerLevel;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Kjører alle aktive effekter. Koster så godt som ingenting når listen er tom. */
 public final class Effekter {
 	/** Tak per verden, så mange spillere eller raske klikk ikke gjør spillet tregt. */
 	public static final int MAKS_SAMTIDIGE = 12;
+	private static final boolean UTVIKLING = FabricLoader.getInstance().isDevelopmentEnvironment();
+	private static final Logger YTELSE = LoggerFactory.getLogger("ytelse");
 	private static final List<Effekt> AKTIVE = new ArrayList<>();
 	private static final List<Effekt> NYE = new ArrayList<>();
 
@@ -54,6 +59,7 @@ public final class Effekter {
 		AKTIVE.removeIf(e -> {
 			if (e.level != level || !e.tikkerNårTidenStår() && Frys.erFrosset(level, e.sted())) return false;
 			boolean fortsett;
+			long startet = System.nanoTime();
 			try {
 				fortsett = e.tikk();
 				e.alder++;
@@ -62,6 +68,9 @@ public final class Effekter {
 				fortsett = false;
 			}
 			if (!fortsett) avslutt(e);
+			// Bare under utvikling: viser hvem som står for et hakk.
+			long ms = (System.nanoTime() - startet) / 1_000_000;
+			if (ms >= 10 && UTVIKLING) YTELSE.info("{} brukte {} ms på steg {}", e.getClass().getSimpleName(), ms, e.alder - 1);
 			return !fortsett;
 		});
 	}

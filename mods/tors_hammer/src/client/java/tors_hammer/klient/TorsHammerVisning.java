@@ -7,13 +7,14 @@ import modkjerne.klient.Folgelyd;
 import modkjerne.klient.KlientEffekt;
 import modkjerne.klient.Tegner;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -31,9 +32,9 @@ import tors_hammer.Tid;
 public final class TorsHammerVisning extends KlientEffekt {
 	private static final int HVIT = 0xFFF4F9FF;
 	private static final int GULL = 0xFFE0AC3A;
-	private static final int HALE = 16;
+	private static final int HALE = 22;
 	private static final float HALE_STEG = 0.3F;
-	private static final float BUE_TID = 6;
+	private static final float BUE_TID = 9;
 	private static final double INGEN_BAKKE = -1.0E6;
 	private static final Quaternionf FLAT = new Quaternionf();
 	private static final Set<TorsHammerVisning> AKTIVE = new HashSet<>();
@@ -51,19 +52,22 @@ public final class TorsHammerVisning extends KlientEffekt {
 	private int[] vesener;
 	private Vec3[] steder, forrige;
 	private double[] bakke;
+	/** Der hver av dem sto da de ble truffet. Ringene blir liggende der. */
+	private Vec3[] ringer;
 	private Vec3 mål, forrigeMål;
 
 	private Vec3 hånd;
 	private Vec3 fra;
-	private Vec3 sistHånd, føtter;
+	private Vec3 sistHånd, føtter, sistSett;
 	private float avbrutt = Float.MAX_VALUE;
 	private float sistTid;
 	private Folgelyd sus;
+	private final Vec3[] halen = new Vec3[HALE + 1];
+	private final float[] haleBredde = new float[HALE + 1];
+	private final float[] haleStyrke = new float[HALE + 1];
 	private final Quaternionf gir = new Quaternionf();
 	private final Quaternionf rotasjon = new Quaternionf();
 	private final Quaternionf hjul = new Quaternionf();
-	private final Quaternionf motKamera = new Quaternionf();
-	private final Quaternionf motMål = new Quaternionf();
 
 	/** Er dette hammeren som er ute og flyr akkurat nå? */
 	public static boolean erKastet(ItemOwner eier, ItemStack stabel, ItemDisplayContext hvor) {
@@ -95,6 +99,7 @@ public final class TorsHammerVisning extends KlientEffekt {
 		steder = new Vec3[s.length / 3];
 		forrige = new Vec3[steder.length];
 		bakke = new double[steder.length];
+		ringer = steder.clone();
 		for (int i = 0; i < steder.length; i++) {
 			steder[i] = forrige[i] = pos.add(s[i * 3] / 1000.0, s[i * 3 + 1] / 1000.0, s[i * 3 + 2] / 1000.0);
 			bakke[i] = Double.NaN;
@@ -102,15 +107,13 @@ public final class TorsHammerVisning extends KlientEffekt {
 		mål = forrigeMål = steder[0];
 		skånsom = Minecraft.getInstance().options.hideLightningFlash().get();
 		// Blåtonen varierer litt fra kast til kast.
-		float skift = (tilfeldig.nextFloat() - 0.5F) * 24 / 360;
-		isblå = Mth.hsvToArgb(0.529F + skift, 0.63F, 1, 255);
-		dypblå = Mth.hsvToArgb(0.615F + skift, 0.83F, 1, 255);
+		float skift = (tilfeldig.nextFloat() - 0.5F) * 16 / 360;
+		isblå = Mth.hsvToArgb(0.545F + skift, 0.63F, 1, 255);
+		dypblå = Mth.hsvToArgb(0.62F + skift, 0.83F, 1, 255);
 		Vec3 d = mål.subtract(pos);
 		gir.rotationY((float) Math.atan2(-d.z, d.x));
-		Vec3 n = d.normalize();
-		motMål.rotationTo(0, 1, 0, (float) n.x, (float) n.y, (float) n.z);
 		modell = Tegner.klargjør(new ItemStack(Modkjerne.gjenstander().get("tors_hammer")));
-		sistHånd = pos.add(n.scale(0.6)).add(0, -0.4, 0);
+		sistHånd = pos.add(d.normalize().scale(0.6)).add(0, -0.4, 0);
 		hånd = sistHånd;
 		AKTIVE.add(this);
 	}
@@ -170,7 +173,8 @@ public final class TorsHammerVisning extends KlientEffekt {
 
 	private void følgKaster() {
 		Entity e = level.getEntity(kasterId);
-		boolean borte = !(e instanceof LivingEntity l) || !l.isAlive() || e.position().distanceTo(new Vec3(e.xo, e.yo, e.zo)) > 12;
+		boolean borte = !(e instanceof LivingEntity l) || !l.isAlive() || sistSett != null && e.position().distanceTo(sistSett) > 12;
+		if (e != null) sistSett = e.position();
 		if (borte) {
 			if (avbrutt == Float.MAX_VALUE && alder < bane.slutt()) {
 				avbrutt = alder;
@@ -202,8 +206,8 @@ public final class TorsHammerVisning extends KlientEffekt {
 			stråler(ParticleTypes.ELECTRIC_SPARK, s, 7 * antall, 2.5);
 			stråler(ParticleTypes.ENCHANTED_HIT, s, 2 * antall, 0.5);
 		}
+		// Glimtet tegnes i slag(). Partikkelen FLASH er kantete og blir kuttet rett av mot bakken.
 		if (i > 0) return;
-		if (!skånsom) partikkel(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFDFF6FF), s, Vec3.ZERO);
 		partikkel(ParticleTypes.GUST_EMITTER_SMALL, s, Vec3.ZERO);
 		if (bakke[0] == INGEN_BAKKE) return;
 		var støv = new BlockParticleOption(ParticleTypes.DUST_PILLAR, level.getBlockState(BlockPos.containing(s.x, bakke[0] - 0.1, s.z)));
@@ -217,6 +221,7 @@ public final class TorsHammerVisning extends KlientEffekt {
 	private void finnBakke(int i) {
 		BlockPos under = BlockPos.containing(steder[i]);
 		bakke[i] = INGEN_BAKKE;
+		ringer[i] = steder[i];
 		for (int ned = 0; ned < 5; ned++, under = under.below()) {
 			var form = level.getBlockState(under).getCollisionShape(level, under);
 			if (form.isEmpty()) continue;
@@ -234,7 +239,17 @@ public final class TorsHammerVisning extends KlientEffekt {
 	}
 
 	private void partikkel(ParticleOptions type, Vec3 s, Vec3 fart) {
-		level.addParticle(type, true, false, s.x, s.y, s.z, fart.x, fart.y, fart.z);
+		Minecraft mc = Minecraft.getInstance();
+		// Rett foran øyet blir en gnist til en stor firkant.
+		if (s.distanceToSqr(mc.gameRenderer.mainCamera().position()) < 9) return;
+		if (type != ParticleTypes.END_ROD) {
+			level.addParticle(type, true, false, s.x, s.y, s.z, fart.x, fart.y, fart.z);
+			return;
+		}
+		// Spillets egne lever i flere sekunder. Her skal alt være borte like etter fangsten.
+		if (mc.options.particles().get() == ParticleStatus.MINIMAL) return;
+		Particle p = mc.particleEngine.createParticle(type, s.x, s.y, s.z, fart.x, fart.y, fart.z);
+		if (p != null) p.setLifetime(8 + tilfeldig.nextInt(10));
 	}
 
 	private Vec3 tilfeldigRetning() {
@@ -298,20 +313,25 @@ public final class TorsHammerVisning extends KlientEffekt {
 
 	private void varsel(Tegner t, float tid) {
 		float p = tid / Tid.KAST;
-		t.glød(hånd, 0.05F + 0.16F * p, Tegner.dimmet(isblå, 0.35F * p));
+		Lys.skjær(t, hånd, 0.1F + 0.35F * p, Tegner.dimmet(isblå, 0.7F * p));
 		for (int i = 0; i < 3; i++) {
 			double v = i * 2.1 + (int) (tid * 1.5F) * 1.7;
 			Vec3 ut = hånd.add(Math.cos(v) * 0.35, Math.sin(v * 1.3) * 0.35, Math.sin(v) * 0.35);
-			t.lyn(hånd, ut, form(tid * 2, i), 0.012F * p, HVIT, Tegner.dimmet(isblå, 0.5F));
+			Lys.lyn(t, hånd, ut, form(tid * 2, i), 0.014F * p, 1, 0.06, 0, HVIT, Tegner.dimmet(isblå, 0.6F));
 		}
 	}
 
 	private void hammer(Tegner t, float tid, float synlig) {
 		hale(t, tid, synlig);
-		if (tid < Tid.KAST + 7) {
-			float p = (tid - Tid.KAST) / 7, ut = 1 - (1 - p) * (1 - p);
-			Vec3 midt = fra.lerp(mål, Math.min(1.6 / bane.avstand(), 0.6));
-			t.ring(midt, 1.7F * ut * 0.72F, 0.15F + 1.7F * ut, Tegner.dimmet(dypblå, 0), Tegner.dimmet(HVIT, 0.75F * (1 - p)), motMål, tid * 0.4F);
+		if (tid < Tid.KAST + 5) {
+			// Et kort, skarpt glimt med lyn der hammeren slapp.
+			float q = 1 - (tid - Tid.KAST) / 5;
+			Vec3 foran = fra.lerp(mål, Math.min(1.5 / bane.avstand(), 0.5));
+			Lys.skjær(t, foran, 0.5F + 0.5F * (1 - q), Tegner.dimmet(isblå, 0.7F * q * q * synlig * demp()));
+			for (int i = 0; i < 4; i++) {
+				double v = i * 1.6 + 0.4;
+				Lys.lyn(t, foran, foran.add(Math.cos(v) * 0.9, Math.sin(v) * 0.7, Math.sin(v * 1.7) * 0.6), form(tid, 120 + i), 0.03F * q * synlig, 1, 0.12, 0, HVIT, Tegner.dimmet(isblå, 0.6F * q));
+			}
 		}
 		if (tid >= bane.slutt()) return;
 		Vec3 her = stedet(tid);
@@ -322,17 +342,15 @@ public final class TorsHammerVisning extends KlientEffekt {
 		float skjær = synlig * (skånsom ? 0.6F : 1);
 		// Nær spilleren er skjæret svakt, ellers blir hele skjermen blå.
 		float nær = (float) Math.clamp((her.distanceTo(t.kamera()) - 1.2) / 3, 0, 1);
-		t.glød(her, s * 0.75F, Tegner.dimmet(isblå, 0.16F * skjær * nær));
-		t.glød(her, s * (1.1F + 0.5F * ladet), Tegner.dimmet(dypblå, (0.10F + 0.14F * ladet) * skjær * nær));
+		Lys.skjær(t, her, s * (1 + 0.4F * ladet), Tegner.dimmet(isblå, (0.45F + 0.3F * ladet) * skjær * nær));
+		Lys.skjær(t, her, s * (1.6F + 0.9F * ladet), Tegner.dimmet(dypblå, (0.4F + 0.35F * ladet) * skjær * nær));
 		if (ladet > 0.01F) {
 			hjul.set(gir).rotateX(Mth.HALF_PI);
-			t.ring(her, s * 0.7F, s * (0.95F + 0.5F * ladet), Tegner.dimmet(HVIT, 0.8F * ladet * skjær), Tegner.dimmet(isblå, 0), hjul, tid * 1.4F);
-			vendMotKamera(t, her);
-			t.ring(her, s * 0.8F, s * (1 + 0.9F * ladet), Tegner.dimmet(isblå, 0.7F * ladet * skjær), Tegner.dimmet(dypblå, 0), motKamera, -tid * 0.9F);
-			for (int i = 0; i < 3; i++) {
-				double v = i * 2.1 + (int) tid * 1.3;
+			Lys.ring(t, her, s * 0.75F, s * (1 + 0.35F * ladet), Tegner.dimmet(HVIT, 0.8F * ladet * skjær), hjul);
+			for (int i = 0; i < 6; i++) {
+				double v = i * 2.1 + (skånsom ? 0 : (int) (tid / 2) * 1.3);
 				Vec3 ut = her.add(Math.cos(v) * s * 1.4, Math.sin(v * 1.7) * s * 1.2, Math.sin(v) * s * 1.4);
-				t.lyn(her, ut, form(tid, 40 + i), 0.05F * ladet, HVIT, Tegner.dimmet(isblå, 0.35F * skjær));
+				Lys.lyn(t, her, ut, form(tid, 40 + i), 0.055F * ladet * synlig, 1, 0.3, 1, HVIT, Tegner.dimmet(isblå, 0.6F * skjær));
 			}
 		}
 	}
@@ -340,20 +358,27 @@ public final class TorsHammerVisning extends KlientEffekt {
 	/** Lysende hale gjennom stedene hammeren nettopp var. Fortsetter inn i hånden etter fangsten. */
 	private void hale(Tegner t, float tid, float synlig) {
 		if (tid - HALE * HALE_STEG > bane.slutt()) return;
-		Vec3 a = stedet(tid);
-		for (int i = 1; i <= HALE; i++) {
-			float før = tid - i * HALE_STEG;
-			if (før < Tid.KAST) før = Tid.KAST;
-			Vec3 b = stedet(før);
-			float p = 1 - (float) i / HALE, p0 = 1 - (i - 1F) / HALE;
-			if (a.distanceToSqr(b) > 1.0E-4) {
-				t.stråle(a, b, 0.62F * p0, Tegner.dimmet(dypblå, 0.42F * p0 * synlig), Tegner.dimmet(dypblå, 0.42F * p * synlig));
-				t.stråle(a, b, 0.30F * p0, Tegner.dimmet(isblå, 0.7F * p0 * synlig), Tegner.dimmet(isblå, 0.7F * p * synlig));
-				t.stråle(a, b, 0.11F * p0, Tegner.dimmet(HVIT, p0 * synlig), Tegner.dimmet(HVIT, p * synlig));
-			}
-			if (før <= Tid.KAST) return;
-			a = b;
+		int n = 0;
+		while (n <= HALE) {
+			float før = tid - n * HALE_STEG;
+			float p = 1 - (float) n / HALE;
+			halen[n] = stedet(Math.max(før, Tid.KAST));
+			// Tynnes ut mot hånden, ellers slutter den brått midt på skjermen.
+			float nær = (float) Math.clamp((halen[n].distanceTo(hånd) - 0.4) / 5, 0, 1);
+			haleBredde[n] = 0.34F * p * (0.1F + 0.9F * nær);
+			haleStyrke[n] = p * synlig * Math.min(nær * 3, 1);
+			n++;
+			if (før <= Tid.KAST) break;
 		}
+		if (halen[0].distanceToSqr(halen[n - 1]) < 0.01) return;
+		Lys.bånd(t, halen, n, haleBredde, haleStyrke, 4, Tegner.dimmet(isblå, 0.9F), Tegner.dimmet(dypblå, 0.7F));
+		for (int i = 0; i < n; i++) haleBredde[i] *= 0.4F;
+		Lys.bånd(t, halen, n, haleBredde, haleStyrke, 2, HVIT, Tegner.dimmet(HVIT, 0));
+	}
+
+	/** En rett, myk lyssøyle som tynnes ut mot den andre enden. */
+	private void stolpe(Tegner t, Vec3 fra, Vec3 til, float bredde, int kjerne, int skjær) {
+		Lys.bånd(t, new Vec3[] {fra, fra.lerp(til, 0.5), til}, 3, new float[] {bredde, bredde * 0.8F, bredde * 0.4F}, new float[] {1, 0.6F, 0}, 3.5F, kjerne, skjær);
 	}
 
 	private void slag(Tegner t, float tid, float delta) {
@@ -361,29 +386,40 @@ public final class TorsHammerVisning extends KlientEffekt {
 		if (a < 0) return;
 		if (a < 12) {
 			float p = a / 12, ut = 1 - (1 - p) * (1 - p) * (1 - p);
-			t.glød(mål, 0.3F + 1.6F * ut, Tegner.dimmet(HVIT, 0.6F * (1 - p) * (1 - p) * demp()));
-			t.glød(mål, 0.5F + 2.6F * ut, Tegner.dimmet(isblå, 0.35F * (1 - p) * (1 - p) * demp()));
-			vendMotKamera(t, mål);
-			t.ring(mål, 3.4F * ut * 0.8F, 3.4F * ut, Tegner.dimmet(isblå, 0), Tegner.dimmet(HVIT, 0.9F * (1 - p)), motKamera, tid * 0.5F);
-			bakkering(t, 0, 7 * ut, 1 - p, HVIT, tid);
-			bakkering(t, 0, 4.5F * ut, 1 - p, GULL, -tid);
+			Lys.skjær(t, mål, 0.8F + 1.2F * ut, Tegner.dimmet(HVIT, 0.95F * (1 - p) * (1 - p) * demp()));
+			Lys.skjær(t, mål, 1 + 3.5F * ut, Tegner.dimmet(isblå, 0.6F * (1 - p) * (1 - p) * demp()));
+			// Lyn langs bakken til alle kanter.
+			if (a < 7 && !Double.isNaN(bakke[0]) && bakke[0] != INGEN_BAKKE) {
+				int n = skånsom ? 4 : 8;
+				float q = 1 - a / 7;
+				for (int i = 0; i < n; i++) {
+					double v = Math.PI * 2 * i / n + (form(0, 7) & 7) * 0.1;
+					Vec3 ende = new Vec3(ringer[0].x + Math.cos(v) * 4.2, bakke[0] + 0.1, ringer[0].z + Math.sin(v) * 4.2);
+					Lys.lyn(t, mål, ende, form(a, 110 + i), 0.13F * q, Math.min(a / 2 + 0.2F, 1), 0.45, skånsom ? 0 : 1, HVIT, Tegner.dimmet(isblå, 0.8F * q));
+				}
+			}
+			bakkering(t, 0, 7 * ut, 1 - p, HVIT);
+			bakkering(t, 0, 4.5F * ut, 1 - p, GULL);
 		}
 		for (int i = 1; i <= bane.hopp(); i++) {
 			float b = tid - bane.slag(i);
 			if (b < 0) break;
 			Vec3 til = mykt(i, delta);
-			if (b < BUE_TID) {
-				float p = b / BUE_TID, bredde = 0.16F * (1 - p * p);
+			// Først en kraftig bue, så en tynn som holder hele kjeden synlig til det store lynet har slått ned.
+			float rest = 0.07F * Math.clamp((bane.topp() + 6 - tid) / 6, 0, 1);
+			float p = Math.min(b / BUE_TID, 1), bredde = Math.max(0.26F * (1 - p * p), rest);
+			if (bredde > 0.005F) {
 				Vec3 start = i == 1 ? mål : mykt(i - 1, delta);
 				// Spissen skyter fram på ett steg i stedet for at hele buen bare dukker opp.
-				Vec3 spiss = start.lerp(til, Math.min(b + 0.15, 1));
-				t.lyn(start, spiss, form(b, i), bredde, HVIT, Tegner.dimmet(isblå, 0.42F));
-				if (!skånsom) t.lyn(start, spiss, form(b, i + 20), bredde * 0.45F, isblå, Tegner.dimmet(dypblå, 0.5F));
+				float spiss = Math.min(b + 0.15F, 1);
+				boolean fersk = p < 1 && !skånsom;
+				Lys.lyn(t, start, til, form(b, i), bredde, spiss, 0.5, fersk ? 5 : 0, HVIT, Tegner.dimmet(isblå, 0.85F));
+				if (fersk) Lys.lyn(t, start, til, form(b, i + 20), bredde * 0.4F, spiss, 0.8, 2, isblå, Tegner.dimmet(dypblå, 0.8F));
 			}
 			if (b < 9) {
-				float p = b / 9, ut = 1 - (1 - p) * (1 - p);
-				t.glød(til, 0.4F + 0.9F * ut, Tegner.dimmet(isblå, 0.55F * (1 - p) * (1 - p) * demp()));
-				bakkering(t, i, 2.6F * ut, 1 - p, isblå, tid);
+				float q = b / 9, ut = 1 - (1 - q) * (1 - q);
+				Lys.skjær(t, til, 0.8F + 1.6F * ut, Tegner.dimmet(isblå, 0.9F * (1 - q) * (1 - q) * demp()));
+				bakkering(t, i, 2.6F * ut, 1 - q, isblå);
 			}
 		}
 		// De som er truffet, knitrer til det store lynet har slått ned.
@@ -394,7 +430,7 @@ public final class TorsHammerVisning extends KlientEffekt {
 			Vec3 s = mykt(i, delta);
 			double v = i * 1.9 + (skånsom ? 0 : (int) (tid / 2) * 2.4);
 			Vec3 x = new Vec3(Math.cos(v) * 0.55, 0, Math.sin(v) * 0.55);
-			t.lyn(s.add(x.x, -0.9, x.z), s.add(-x.z, 0.95, x.x), form(tid, 60 + i), 0.05F * styrke, HVIT, Tegner.dimmet(isblå, 0.4F * styrke));
+			Lys.lyn(t, s.add(x.x, -0.9, x.z), s.add(-x.z, 0.95, x.x), form(tid, 60 + i), 0.045F * styrke, 1, 0.3, 0, HVIT, Tegner.dimmet(isblå, 0.6F * styrke));
 		}
 	}
 
@@ -404,29 +440,29 @@ public final class TorsHammerVisning extends KlientEffekt {
 		Vec3 svev = mål.add(0, bane.løft(), 0);
 		float p = a / 16, ut = 1 - (1 - p) * (1 - p) * (1 - p);
 		if (a < 9) {
-			float q = a / 9, bredde = 0.42F * (1 - q * q);
+			float q = a / 9, bredde = 0.38F * (1 - q * q), ute = 1 - q * q;
 			Vec3 topp = svev.add((form(0, 5) % 7) * 0.12, himmel, (form(0, 9) % 5) * 0.15);
-			Vec3 spiss = topp.lerp(svev, Math.min(a * 1.5 + 0.35, 1));
-			t.stråle(topp, spiss, bredde * 5, Tegner.dimmet(dypblå, 0.05F), Tegner.dimmet(isblå, 0.4F * (1 - q) * demp()));
-			t.lyn(topp, spiss, form(a, 80), bredde, HVIT, Tegner.dimmet(isblå, 0.5F * (1 - q * q)));
+			float spiss = Math.min(a * 1.5F + 0.35F, 1);
+			stolpe(t, topp, svev, 0.9F * ute, Tegner.dimmet(isblå, 0.10F * ute * demp()), Tegner.dimmet(dypblå, 0.4F * ute * demp()));
+			Lys.lyn(t, topp, svev, form(a, 80), bredde, spiss, 1.1, skånsom ? 0 : 6, HVIT, Tegner.dimmet(isblå, 0.8F));
 			if (!skånsom) {
-				t.lyn(topp, spiss, form(a, 81), bredde * 0.4F, isblå, Tegner.dimmet(dypblå, 0.5F * (1 - q)));
-				t.lyn(topp, spiss, form(a, 82), bredde * 0.3F, HVIT, Tegner.dimmet(isblå, 0.4F * (1 - q)));
+				Lys.lyn(t, topp, svev, form(a, 81), bredde * 0.45F, spiss, 1.9, 2, isblå, Tegner.dimmet(dypblå, 0.8F));
+				Lys.lyn(t, topp, svev, form(a, 82), bredde * 0.3F, spiss, 1.6, 0, HVIT, Tegner.dimmet(isblå, 0.6F));
 			}
 			for (int i = 0; i < vesener.length; i++) {
-				t.lyn(svev, mykt(i, delta), form(a, 90 + i), 0.13F * (1 - q * q), HVIT, Tegner.dimmet(isblå, 0.4F * (1 - q)));
+				Lys.lyn(t, svev, mykt(i, delta), form(a, 90 + i), 0.12F * ute, 1, 0.45, 1, HVIT, Tegner.dimmet(isblå, 0.7F * ute));
 			}
 		}
 		float ned = (1 - p) * (1 - p);
-		t.glød(svev, 0.6F + 3.2F * ut, Tegner.dimmet(HVIT, 0.55F * ned * demp()));
-		t.glød(svev, 1 + 5.5F * ut, Tegner.dimmet(isblå, 0.22F * ned * demp()));
-		bakkering(t, 0, 15 * ut, 1 - p, HVIT, tid);
-		bakkering(t, 0, 10 * ut, 1 - p, isblå, -tid);
+		Lys.skjær(t, svev, 1.5F + 3 * ut, Tegner.dimmet(HVIT, 0.95F * ned * demp()));
+		Lys.skjær(t, svev, 2.5F + 5 * ut, Tegner.dimmet(isblå, 0.6F * ned * demp()));
+		bakkering(t, 0, 15 * ut, 1 - p, HVIT);
+		bakkering(t, 0, 10 * ut, 1 - p, dypblå);
 		for (int i = 0; i < vesener.length; i++) {
 			Vec3 s = mykt(i, delta);
-			t.glød(s, 0.8F + 0.7F * ut, Tegner.dimmet(isblå, 0.5F * ned * demp()));
-			t.stråle(s.add(0, -1, 0), s.add(0, 5 + 3 * ut, 0), 0.7F * ned, Tegner.dimmet(isblå, 0.6F * ned), Tegner.dimmet(dypblå, 0));
-			bakkering(t, i, 2.8F * ut, 1 - p, HVIT, tid);
+			Lys.skjær(t, s, 1.2F + 1.2F * ut, Tegner.dimmet(isblå, 0.8F * ned * demp()));
+			stolpe(t, s.add(0, -1, 0), s.add(0, 5 + 3 * ut, 0), 0.35F, Tegner.dimmet(HVIT, 0.5F * ned), Tegner.dimmet(isblå, 0.6F * ned));
+			bakkering(t, i, 2.8F * ut, 1 - p, HVIT);
 		}
 	}
 
@@ -434,26 +470,21 @@ public final class TorsHammerVisning extends KlientEffekt {
 		float a = tid - bane.slutt();
 		if (a < 0 || a > 12 || føtter == null) return;
 		float p = a / 12, ut = 1 - (1 - p) * (1 - p) * (1 - p);
-		t.ring(føtter.add(0, 0.08, 0), 6.5F * ut * 0.7F, 0.2F + 6.5F * ut, Tegner.dimmet(isblå, 0), Tegner.dimmet(HVIT, 0.9F * (1 - p)), FLAT, tid * 0.4F);
-		t.ring(føtter.add(0, 0.9, 0), 4 * ut * 0.85F, 0.2F + 4 * ut, Tegner.dimmet(dypblå, 0), Tegner.dimmet(isblå, 0.7F * (1 - p)), FLAT, -tid * 0.4F);
+		Lys.ring(t, føtter.add(0, 0.08, 0), 6.5F * ut * 0.72F, 0.2F + 6.5F * ut, Tegner.dimmet(HVIT, 0.85F * (1 - p)), FLAT);
+		Lys.ring(t, føtter.add(0, 0.1, 0), 4.5F * ut * 0.8F, 0.2F + 4.5F * ut, Tegner.dimmet(isblå, 0.8F * (1 - p)), FLAT);
 		if (a < 8) {
 			float q = 1 - a / 8;
-			t.glød(hånd, 0.1F + 0.25F * (1 - q), Tegner.dimmet(HVIT, 0.45F * q * q * demp()));
+			Lys.skjær(t, hånd, 0.3F + 0.5F * (1 - q), Tegner.dimmet(isblå, 0.8F * q * q * demp()));
 			for (int i = 0; i < 4; i++) {
 				double v = i * 1.6 + (int) a * 1.3;
-				t.lyn(hånd, hånd.add(Math.cos(v) * 0.4, Math.sin(v * 1.7) * 0.4, Math.sin(v) * 0.4), form(a, 100 + i), 0.014F * q, HVIT, Tegner.dimmet(isblå, 0.5F * q));
+				Lys.lyn(t, hånd, hånd.add(Math.cos(v) * 0.4, Math.sin(v * 1.7) * 0.4, Math.sin(v) * 0.4), form(a, 100 + i), 0.016F * q, 1, 0.07, 0, HVIT, Tegner.dimmet(isblå, 0.6F * q));
 			}
 		}
 	}
 
-	private void bakkering(Tegner t, int i, float r, float styrke, int farge, float fase) {
+	private void bakkering(Tegner t, int i, float r, float styrke, int farge) {
 		if (Double.isNaN(bakke[i]) || bakke[i] == INGEN_BAKKE) return;
-		Vec3 s = i == 0 ? mål : steder[i];
-		t.ring(new Vec3(s.x, bakke[i], s.z), r * 0.72F, r, Tegner.dimmet(farge, 0), Tegner.dimmet(farge, 0.85F * styrke), FLAT, fase * 0.4F);
-	}
-
-	private void vendMotKamera(Tegner t, Vec3 s) {
-		Vec3 mot = t.kamera().subtract(s).normalize();
-		motKamera.rotationTo(0, 1, 0, (float) mot.x, (float) mot.y, (float) mot.z);
+		Vec3 s = ringer[i];
+		Lys.ring(t, new Vec3(s.x, bakke[i], s.z), r * 0.72F, r, Tegner.dimmet(farge, 0.8F * styrke), FLAT);
 	}
 }

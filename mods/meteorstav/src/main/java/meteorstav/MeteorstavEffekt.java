@@ -75,13 +75,13 @@ public final class MeteorstavEffekt extends Effekt {
 		Show.lyd(level, midt, SoundEvents.ENDER_DRAGON_GROWL, 5, 0.5);
 	}
 
-	/** Seed velger blant sidene spilleren ser mot, og den første med fri bane vinner. */
+	/** Seed velger blant retningene foran spilleren, så kloden synes, og den første med fri bane vinner. */
 	private int retning() {
 		int første = tilfeldig.nextInt(8), reserve = første;
 		for (int runde = 0; runde < 2; runde++) {
 			for (int i = 0; i < 8; i++) {
 				int r = (første + i * 3) % 8;
-				boolean foran = Bane.sideX(r) * blikk.x + Bane.sideZ(r) * blikk.z > -0.1;
+				boolean foran = Bane.sideX(r) * blikk.x + Bane.sideZ(r) * blikk.z > 0.5 * blikk.horizontalDistance();
 				if (foran != (runde == 0)) continue;
 				if (runde == 0 && i == 0) reserve = r;
 				Vec3 fra = midt.add(0, 1, 0), til = midt.add(Bane.sideX(r) * 22, 40, Bane.sideZ(r) * 22);
@@ -209,7 +209,12 @@ public final class MeteorstavEffekt extends Effekt {
 	/** Lukkes verdenen midt i nedslaget, gjøres resten ferdig her. */
 	@Override
 	protected void avslutt() {
-		if (!truffet) return;
+		if (avbrutt) return;
+		if (!truffet) {
+			// Verdenen lukkes før nedslaget. Staven er alt slitt, så krateret og diamantene kommer uten smell.
+			truffet = true;
+			endring = Terreng.nyEndring(level);
+		}
 		grav(true);
 		if (!plassert) plasser();
 		if (!sprukket) sprekk();

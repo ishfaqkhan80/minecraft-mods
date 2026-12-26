@@ -27,25 +27,26 @@ public final class Meteorstav implements Utvidelse {
 		return new Item(egenskaper.durability(BRUK)) {
 			@Override
 			public InteractionResult use(Level level, Player spiller, InteractionHand hånd) {
-				// Skjermsiden vet ikke om bruken blir godtatt. Lykkes den der, starter nedkjølingen uansett.
-				if (!(level instanceof ServerLevel server)) return InteractionResult.FAIL;
 				Sikte sikte = Sikte.finn(level, spiller);
-				if (sikte.feil() != null) return avvis(server, spiller, sikte.feil());
-				var aktive = Effekter.aktive(server, MeteorstavEffekt.class).stream().filter(MeteorstavEffekt::fraStav).toList();
-				if (aktive.size() >= MAKS_I_VERDENEN || aktive.stream().anyMatch(e -> e.tilhører(spiller))) return avvis(server, spiller, OPPTATT);
-				var effekt = new MeteorstavEffekt(sikte.blokk(), sikte.vann(), o.seed() ^ level.getRandom().nextLong(), spiller.getViewVector(1), spiller);
-				if (!Effekter.start(server, effekt)) return avvis(server, spiller, OPPTATT);
-				Show.lyd(server, spiller.position(), SoundEvents.FIRECHARGE_USE, 1, 0.6);
+				// Skjermsiden gjetter fra siktet. FAIL her ville latt spillet gå videre og bruke det spilleren har i den andre hånden.
+				if (!(level instanceof ServerLevel server)) return sikte.feil() == null ? InteractionResult.SUCCESS : InteractionResult.FAIL;
 				ItemStack stav = spiller.getItemInHand(hånd);
+				if (sikte.feil() != null) return avvis(server, spiller, stav, sikte.feil());
+				var aktive = Effekter.aktive(server, MeteorstavEffekt.class).stream().filter(MeteorstavEffekt::fraStav).toList();
+				if (aktive.size() >= MAKS_I_VERDENEN || aktive.stream().anyMatch(e -> e.tilhører(spiller))) return avvis(server, spiller, stav, OPPTATT);
+				var effekt = new MeteorstavEffekt(sikte.blokk(), sikte.vann(), o.seed() ^ level.getRandom().nextLong(), Sikte.blikk(spiller), spiller);
+				if (!Effekter.start(server, effekt)) return avvis(server, spiller, stav, OPPTATT);
+				Show.lyd(server, spiller.position(), SoundEvents.FIRECHARGE_USE, 1, 0.6);
 				stav.hurtAndBreak(1, spiller, hånd);
 				if (stav.isEmpty()) Show.lyd(server, spiller.position(), SoundEvents.FIRE_EXTINGUISH, 1, 0.6);
-				return InteractionResult.SUCCESS_SERVER;
+				return InteractionResult.SUCCESS;
 			}
 		};
 	}
 
-	/** Ingen nedkjøling og ingen slitasje. */
-	private static InteractionResult avvis(ServerLevel level, Player spiller, String tekst) {
+	/** Ingen nedkjøling og ingen slitasje. Gjettet skjermsiden feil, får den beskjed om å fjerne nedkjølingen igjen. */
+	private static InteractionResult avvis(ServerLevel level, Player spiller, ItemStack stav, String tekst) {
+		spiller.getCooldowns().removeCooldown(spiller.getCooldowns().getCooldownGroup(stav));
 		Show.lyd(level, spiller.position(), SoundEvents.FIRE_EXTINGUISH, 0.7, 1);
 		spiller.sendOverlayMessage(Component.translatable(tekst));
 		return InteractionResult.FAIL;

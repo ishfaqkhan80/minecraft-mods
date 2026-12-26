@@ -50,3 +50,10 @@ Spillet går 20 steg i sekundet, men skjermen viser 60–240 bilder. Alt som bar
 | Vesener som påvirkes | 80, satt av `Kraft` |
 
 I `tegn`: ikke lag nye objekter per blokk, ikke les verdenen, og bruk om igjen `Quaternionf`.
+
+## Ser billig ut, unngå
+- `FLASH`-partikkelen tegner en kantete rute som kuttes av bakken.
+- `END_ROD` og store hvite partikler henger igjen, og dekker skjermen når de starter nær kameraet. Start dem minst 3 blokker unna.
+- Store gjennomsiktige kuler ser ut som såpebobler. Bruk en liten lysende kjerne, stråler og flate ringer langs bakken.
+- Lyn uten greiner og hvit kjerne. Lyn må også leve i minst 6–9 steg for å bli sett.
+- Additiv glød (`lightning()`) blir hvit mot lys himmel. Bruk `RenderTypes.debugQuads()` til farger som skal synes om dagen. Se `Streker` i `mods/slottsbombe` og `BifrostVisning` i `mods/bifrost`.

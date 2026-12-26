@@ -21,8 +21,6 @@ import net.minecraft.world.phys.Vec3;
 public final class SvartHullEffekt extends Effekt {
 	public record Mål(double radius, int maksBlokker, double sugRadius) {}
 
-	private static final int MAKS_STABLER = 16;
-
 	private final Vec3 treff;
 	private final Vec3 midt;
 	private final long seed;
@@ -31,6 +29,7 @@ public final class SvartHullEffekt extends Effekt {
 	private Terreng.Endring endring;
 	private final Map<Item, Integer> bytte = new LinkedHashMap<>();
 	private int neste;
+	private boolean smelt;
 
 	public SvartHullEffekt(Vec3 treff, long seed, Mål mål) {
 		this.treff = treff;
@@ -43,7 +42,8 @@ public final class SvartHullEffekt extends Effekt {
 	protected void start() {
 		blokker = Terreng.velgKule(level, treff, mål.radius, mål.maksBlokker, RandomSource.create(seed));
 		endring = Terreng.nyEndring(level);
-		Show.start(level, SvartHull.EFFEKT, midt, seed, Tid.SLUTT, new CompoundTag(), blokker);
+		int nr = Show.start(level, SvartHull.EFFEKT, midt, seed, Tid.SLUTT, new CompoundTag(), blokker);
+		endring.vedAngring(() -> Show.stopp(level, nr));
 		Show.himmel(level, midt, 0x14002E, 0.8, 70, Tid.SMELL + 20);
 		Show.lyd(level, midt, SoundEvents.BEACON_DEACTIVATE, 2, 0.5);
 	}
@@ -55,6 +55,7 @@ public final class SvartHullEffekt extends Effekt {
 
 	@Override
 	protected boolean tikk() {
+		if (endring.erAngret()) return false;
 		if (alder < Tid.VARSEL) return true;
 		if (alder == Tid.VARSEL) {
 			Show.lyd(level, midt, SoundEvents.END_PORTAL_SPAWN, 1.2, 0.5);
@@ -87,6 +88,7 @@ public final class SvartHullEffekt extends Effekt {
 	}
 
 	private void smell() {
+		smelt = true;
 		Kraft.slyng(level, midt, mål.sugRadius, 1.7);
 		Show.lyd(level, midt, SoundEvents.GENERIC_EXPLODE, 5, 0.5);
 		Show.lyd(level, midt, SoundEvents.WARDEN_SONIC_BOOM, 4, 0.6);
@@ -95,16 +97,14 @@ public final class SvartHullEffekt extends Effekt {
 		spyttUt();
 	}
 
-	/** Alt som ble slukt kommer tilbake som ting på bakken, samlet i få stabler. */
+	/** Alt som ble slukt kommer tilbake som ting på bakken, samlet i stabler. */
 	private void spyttUt() {
 		RandomSource r = RandomSource.create(seed);
-		int stabler = 0;
 		for (var e : bytte.entrySet()) {
 			int igjen = e.getValue();
-			while (igjen > 0 && stabler < MAKS_STABLER) {
+			while (igjen > 0) {
 				int n = Math.min(igjen, e.getKey().getDefaultMaxStackSize());
 				igjen -= n;
-				stabler++;
 				double v = r.nextDouble() * Math.PI * 2;
 				level.addFreshEntity(new ItemEntity(level, midt.x, midt.y, midt.z, new ItemStack(e.getKey(), n),
 					Math.cos(v) * 0.45, 0.35 + r.nextDouble() * 0.3, Math.sin(v) * 0.45));
@@ -114,7 +114,10 @@ public final class SvartHullEffekt extends Effekt {
 
 	@Override
 	protected void avslutt() {
-		if (endring != null) endring.fullfør();
+		if (endring == null) return;
+		// Lukkes verdenen før smellet, er ingenting spyttet ut ennå. Da får bakken blokkene tilbake.
+		if (smelt) endring.fullfør();
+		else endring.settTilbake();
 	}
 
 	public Terreng.Endring endring() {

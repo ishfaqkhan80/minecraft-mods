@@ -8,7 +8,6 @@ import java.util.Random;
 import modkjerne.Blokk;
 import modkjerne.Terreng;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
@@ -37,23 +36,15 @@ public record Krater(List<Blokk> fjern, List<Blokk> plasser, List<BlockPos> spre
 		return new Random(seed ^ 0x5EEDL).nextInt(3);
 	}
 
-	/** Strengere enn Terreng: heller ikke dører, senger, harde blokker, eller noe som holder på væske eller støtter noe vernet. */
+	/** Som i Terreng, men lar også harde blokker som obsidian stå. */
 	public static boolean trygg(ServerLevel level, BlockPos pos, BlockState s) {
-		if (!Terreng.kanFlyttes(level, pos, s) || vernet(s) || s.getDestroySpeed(level, pos) > MAKS_HARDHET) return false;
-		if (s.is(BlockTags.FEATURES_CANNOT_REPLACE) || s.is(BlockTags.WITHER_IMMUNE)) return false;
-		for (Direction d : Direction.values()) if (vernet(level.getBlockState(pos.relative(d)))) return false;
-		return true;
-	}
-
-	/** En dør eller et skilt faller ned hvis blokken ved siden av forsvinner, så naboene deres får også stå. */
-	private static boolean vernet(BlockState s) {
-		return !s.getFluidState().isEmpty() || s.hasBlockEntity() || s.is(BlockTags.DOORS) || s.is(BlockTags.BEDS);
+		return Terreng.erTrygg(level, pos, s) && s.getDestroySpeed(level, pos) <= MAKS_HARDHET && !s.is(BlockTags.WITHER_IMMUNE);
 	}
 
 	public static Krater velg(ServerLevel level, BlockPos mål, long seed) {
 		Random r = new Random(seed);
 		double f1 = r.nextDouble() * 6.3, f2 = r.nextDouble() * 6.3;
-		List<Blokk> grunn = new ArrayList<>(), trær = new ArrayList<>();
+		List<Blokk> alle = new ArrayList<>();
 		List<BlockPos> gulv = new ArrayList<>(), kant = new ArrayList<>();
 		int bunn = mål.getY() + 1;
 		var p = new BlockPos.MutableBlockPos();
@@ -62,7 +53,7 @@ public record Krater(List<Blokk> fjern, List<Blokk> plasser, List<BlockPos> spre
 			double ytterst = RADIUS + 0.6 * Math.sin(3 * v + f1) + 0.4 * Math.sin(5 * v + f2);
 			if (avstand > ytterst) {
 				BlockPos k = mål.offset(dx, 0, dz);
-				if (avstand < ytterst + 1.6 && level.getBlockState(k.above()).isAir()) kant.add(k);
+				if (avstand < ytterst + 1.6 && level.getBlockState(k.above()).isAir() && trygg(level, k, level.getBlockState(k))) kant.add(k);
 				continue;
 			}
 			double andel = avstand / ytterst;
@@ -72,18 +63,20 @@ public record Krater(List<Blokk> fjern, List<Blokk> plasser, List<BlockPos> spre
 				p.set(mål.getX() + dx, mål.getY() + dy, mål.getZ() + dz);
 				BlockState s = level.getBlockState(p);
 				if (s.isAir() || dy > OVER && !Sikte.erTre(s) || !trygg(level, p, s)) continue;
-				(dy > OVER ? trær : grunn).add(new Blokk(p.immutable(), s));
+				alle.add(new Blokk(p.immutable(), s));
 				if (dy <= 0) lavest = dy;
 			}
 			if (lavest == Integer.MAX_VALUE) continue;
 			if (dx == 0 && dz == 0) bunn = mål.getY() + lavest;
-			else if (avstand > 2.3 && avstand < 5) gulv.add(mål.offset(dx, lavest - 1, dz));
+			else if (avstand > 2.3 && avstand < 5) {
+				BlockPos g = mål.offset(dx, lavest - 1, dz);
+				if (trygg(level, g, level.getBlockState(g))) gulv.add(g);
+			}
 		}
-		// Blir det for mye, er det løvet øverst som får stå.
-		trær.sort(Comparator.comparingInt((Blokk b) -> b.state().is(BlockTags.LOGS) ? 0 : 1).thenComparingInt(b -> b.pos().getY()));
-		List<Blokk> alle = new ArrayList<>(grunn);
-		alle.addAll(trær);
-		if (alle.size() > MAKS_FJERNET) alle = new ArrayList<>(alle.subList(0, MAKS_FJERNET));
+		// Blir det for mye, er det løvet øverst som får stå. Selve skålen graves alltid ut.
+		alle.sort(Comparator.comparingInt((Blokk b) -> b.pos().getY() <= mål.getY() ? 0 : b.state().is(BlockTags.LEAVES) ? 2 : 1)
+			.thenComparingInt(b -> b.pos().getY()));
+		if (alle.size() > MAKS_FJERNET) alle.subList(MAKS_FJERNET, alle.size()).clear();
 		alle.sort(Comparator.comparingDouble(b -> b.pos().distSqr(mål)));
 
 		List<Blokk> plasser = new ArrayList<>();

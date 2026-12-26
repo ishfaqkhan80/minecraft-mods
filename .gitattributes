@@ -1,0 +1,7 @@
+# Samme linjeskift på alle maskiner. Bash-skript slutter å virke med Windows-linjeskift.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.jar binary
+*.png binary
+*.mrpack binary

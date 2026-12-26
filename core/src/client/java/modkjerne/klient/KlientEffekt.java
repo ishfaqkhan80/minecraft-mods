@@ -70,9 +70,9 @@ public abstract class KlientEffekt {
 		mål = til;
 	}
 
-	/** Posisjonen mellom to steg. */
+	/** Posisjonen mellom to steg. Til bruk i {@link #tegn}, der alder alt er økt. */
 	protected final Vec3 mykPos(float tid) {
-		return forrige.lerp(pos, tid - alder + 1);
+		return forrige.lerp(pos, Math.clamp(tid - alder, 0, 1));
 	}
 
 	private void oppdaterLys() {

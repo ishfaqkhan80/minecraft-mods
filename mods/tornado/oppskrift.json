@@ -7,6 +7,7 @@
   "gjenstand": {
     "id": "tornado_flaske",
     "navn": "Tornado på flaske",
+    "navn_en": "Tornado in a Bottle",
     "type": "kastbar",
     "nedkjøling_sek": 30,
     "stabel": 16,
@@ -53,6 +54,15 @@
       "...ogwwlggggo...",
       "....oooooooo...."
     ]
+  },
+  "innstillinger": {
+    "maks_blokker": 600
+  },
+  "tekster": {
+    "tornado.styring": {
+      "no": "W/A/S/D styrer tornadoen · Hopp skyter deg opp · Snik for å gå av",
+      "en": "W/A/S/D steers the tornado · Jump launches you · Sneak to get off"
+    }
   },
   "kode": "tornado.Tornado",
   "klientkode": "tornado.klient.TornadoKlient"

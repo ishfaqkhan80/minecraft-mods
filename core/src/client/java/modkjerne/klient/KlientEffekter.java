@@ -41,7 +41,8 @@ public final class KlientEffekter {
 			}
 			KlientEffekt e = lag.get();
 			e.sett(k.client().level, m.pos(), m.seed(), m.varighet(), m.data(), m.blokker());
-			AKTIVE.put(m.nr(), e);
+			KlientEffekt gammel = AKTIVE.put(m.nr(), e);
+			if (gammel != null) gammel.slutt();
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Meldinger.Flytt.TYPE, (m, k) -> {
 			KlientEffekt e = AKTIVE.get(m.nr());
@@ -65,8 +66,12 @@ public final class KlientEffekter {
 		if (mc.level != sisteVerden) {
 			// Ny verden eller dimensjon: ingenting skal henge igjen.
 			sisteVerden = mc.level;
-			AKTIVE.values().forEach(KlientEffekt::slutt);
-			AKTIVE.clear();
+			// En effekt i den nye verdenen kan alt ha kommet i samme steg.
+			AKTIVE.values().removeIf(e -> {
+				if (e.level == mc.level) return false;
+				e.slutt();
+				return true;
+			});
 			Skjelving.nullstill();
 			Himmelfarge.nullstill();
 		}

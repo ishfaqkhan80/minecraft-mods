@@ -3,8 +3,10 @@ package bifrost;
 import modkjerne.Effekter;
 import modkjerne.Oppskrift;
 import modkjerne.Show;
+import modkjerne.Svar;
 import modkjerne.Utvidelse;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleTypes;
@@ -37,7 +39,7 @@ public final class Bifrost implements Utvidelse {
 	public void registrer(Oppskrift oppskrift) {
 		ResourceKey<Block> nøkkel = ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("bifrost", "regnbuebro"));
 		blokk = Registry.register(BuiltInRegistries.BLOCK, nøkkel, new BroBlokk(BlockBehaviour.Properties.of().setId(nøkkel)
-			.strength(-1, 3600000).replaceable().noLootTable().noOcclusion().noTerrainParticles().noSound().forceSolidOff()
+			.strength(-1, 3600000).replaceable().dynamicShape().noLootTable().noOcclusion().noTerrainParticles().noSound().forceSolidOff()
 			.pushReaction(PushReaction.IMMOVEABLE)
 			.isValidSpawn((state, level, pos, type) -> false)
 			.isSuffocating((state, level, pos) -> false)
@@ -47,21 +49,22 @@ public final class Bifrost implements Utvidelse {
 		// Broen fanger deg uansett hvor fort du faller, og Bifrost-vernet varer til du lander.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((vesen, kilde, skade) ->
 			!(kilde.is(DamageTypeTags.IS_FALL) && vesen instanceof Player p && BifrostEffekt.verner(p)));
+		// Rett før spilleren lagres. I en egen verden skjer det før effektene avsluttes.
+		ServerPlayerEvents.LEAVE.register(BifrostEffekt::går);
 	}
 
 	@Override
 	public Item lagGjenstand(Oppskrift o, Item.Properties egenskaper) {
 		return new Item(egenskaper) {
-			/** Skjermsiden venter på svaret, ellers ville nedkjølingen startet der også når det ikke er plass til en bro. */
 			@Override
 			public InteractionResult use(Level level, Player spiller, InteractionHand hånd) {
-				if (!(level instanceof ServerLevel server)) return InteractionResult.FAIL;
+				if (!(level instanceof ServerLevel server)) return Svar.VENT;
 				var effekt = Sikte.bro(server, spiller, o.seed() ^ level.getRandom().nextLong());
 				if (effekt != null && BifrostEffekt.erPlass(server) && Effekter.start(server, effekt)) return InteractionResult.SUCCESS_SERVER;
 				Vec3 foran = spiller.getEyePosition().add(spiller.getLookAngle());
 				server.sendParticles(ParticleTypes.ELECTRIC_SPARK, foran.x, foran.y - 0.2, foran.z, 14, 0.15, 0.15, 0.15, 0.12);
 				Show.lyd(server, foran, SoundEvents.AMETHYST_BLOCK_CHIME, 0.6, 0.5);
-				return InteractionResult.FAIL;
+				return Svar.nei(spiller, spiller.getItemInHand(hånd));
 			}
 		};
 	}

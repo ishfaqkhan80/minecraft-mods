@@ -9,9 +9,10 @@ Les klassen før du bruker den. De er korte. 20 steg er ett sekund.
 | `Utvidelse` | Inngangen til modden. `lagGjenstand` må finnes. `registrer` er for egne vesener, blokker og hendelser |
 | `Effekt` | Noe som varer i noen sekunder: `start`, `tikk`, `avslutt`. `avslutt` kalles alltid, så rydd opp der |
 | `Effekter` | `start(level, effekt)` svarer false når det er fullt. `aktive(level, Type.class)` finner de som kjører |
-| `Terreng` | `velgKule`, `kanFlyttes`, `kanFylles`, og `nyEndring` med `fjern`, `plasser`, `bytt`, `fullfør` og `settTilbake` |
+| `Terreng` | `velgKule`, `erTrygg` (lar kister, dører, senger, vann og det som støtter dem stå), `kanFlyttes`, `kanFylles`, og `nyEndring` med `fjern`, `plasser`, `bytt`, `fullfør` og `settTilbake` |
 | `Kraft` | `sug` (hvert steg), `slyng` (én gang), `sett` for egen fart. Virker også på spillere |
-| `Vern` | `erFiende` og `erMål`. Bruk dem før all skade |
+| `Vern` | Før all skade. `erMål(vesen, spiller)` freder også navngitte og rolige nøytrale monstre. `erFiende` er enhver `Enemy` uten eier |
+| `Svar` | Hva `use` svarer når serveren kan avvise bruken |
 | `Kastbar` | Gjenstand som kastes og gjør noe ved treff. Forsvinner ved første treff |
 | `Show` | `start`, `flytt`, `stopp`, `skjelv`, `himmel`, `glimt`, `lyd` |
 | `Frys` | Spør om tiden er stoppet et sted. `Effekt.sted()` gjør at effekter fryser av seg selv |
@@ -34,4 +35,4 @@ Les klassen før du bruker den. De er korte. 20 steg er ett sekund.
 
 **Effekt som flytter seg:** kall `Show.flytt` hvert 5. steg, og bruk `mykPos(tid)` når du tegner.
 
-**Bruk som kan bli avvist:** nedkjølingen starter når `use` lykkes, også på skjermsiden. Returner `InteractionResult.FAIL` på skjermsiden og `SUCCESS_SERVER` fra spillverdenen når bruken faktisk ble godtatt.
+**Bruk som kan bli avvist:** nedkjølingen starter når `use` lykkes, også på skjermsiden. Returner `Svar.VENT` på skjermsiden. Fra spillverdenen: `SUCCESS_SERVER` når bruken ble godtatt, ellers `Svar.nei(spiller, stabel)`. Bruk aldri `FAIL` på skjermsiden: Da brukes tingen i den andre hånden i samme klikk.

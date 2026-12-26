@@ -1,8 +1,10 @@
 package bifrost;
 
+import modkjerne.Midlertidig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -12,7 +14,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -20,7 +24,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * En usynlig, tynn plate man kan gå på. Fjerner seg selv når ingen bro eier den, også etter en krasj.
  * Platen kan ligge under sin egen rute. Slik går broen over gress og blomster uten å røre dem.
  */
-public final class BroBlokk extends Block {
+public final class BroBlokk extends Block implements Midlertidig {
 	/** Så ofte en blokk sjekker om den fortsatt hører til en bro. */
 	static final int SJEKK = 100;
 	/** Send til spillerne, uten nabo-oppdateringer og uten ting som faller ut. */
@@ -42,7 +46,7 @@ public final class BroBlokk extends Block {
 		return defaultBlockState().setValue(HØYDE, topp + 15);
 	}
 
-	static double topp(BlockState state) {
+	private static double topp(BlockState state) {
 		return (state.getValue(HØYDE) - 15) / 16.0;
 	}
 
@@ -53,7 +57,16 @@ public final class BroBlokk extends Block {
 
 	@Override
 	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext k) {
-		return FORMER[state.getValue(HØYDE)];
+		if (!(k instanceof EntityCollisionContext e && e.getEntity() instanceof Player p)) return FORMER[state.getValue(HØYDE)];
+		// For spillere er dette et gulv man lander på ovenfra, og går rett gjennom fra siden og nedenfra.
+		double topp = pos.getY() + topp(state), føtter = p.getY();
+		Bro b = Bro.gulv(p);
+		if (b != null) {
+			double h = b.kurve().høyde(b.kurve().s(p.getX(), p.getZ()));
+			if (Math.abs(topp - h) < 0.95) topp = Math.min(h, føtter);
+		}
+		if (topp > føtter + Bro.SLINGRING) return Shapes.empty();
+		return Shapes.create(0, topp - pos.getY() - 0.125, 0, 1, topp - pos.getY(), 1);
 	}
 
 	/** Siktet går rett gjennom. */
@@ -62,10 +75,11 @@ public final class BroBlokk extends Block {
 		return Shapes.empty();
 	}
 
-	/** Kameraet bak spilleren støter ikke borti broen, og en ny bro kan siktes gjennom en gammel. */
+	/** Kameraet bak en spiller blir over broen. Uten en spiller er den usynlig, så {@link Sikte} ser gjennom gamle broer. */
 	@Override
 	protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext k) {
-		return Shapes.empty();
+		boolean over = k instanceof EntityCollisionContext e && e.getEntity() instanceof Player p && p.getEyeY() > pos.getY() + topp(state);
+		return over ? FORMER[state.getValue(HØYDE)] : Shapes.empty();
 	}
 
 	@Override
@@ -102,6 +116,10 @@ public final class BroBlokk extends Block {
 	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
 		if (BifrostEffekt.eies(level, pos)) level.scheduleTick(pos, this, SJEKK);
-		else BifrostEffekt.slipp(level, pos, null);
+		else {
+			// Etter en krasj kan noen stå på en bro som ikke finnes lenger.
+			for (Player p : level.getEntitiesOfClass(Player.class, new AABB(pos).inflate(1, 2, 1), p -> !p.getAbilities().flying)) BifrostEffekt.svevNed(p);
+			BifrostEffekt.slipp(level, pos, null);
+		}
 	}
 }

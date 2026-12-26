@@ -3,6 +3,7 @@ package modkjerne;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -61,5 +62,7 @@ public final class Kraft {
 		e.setDeltaMovement(lengde > 3 ? fart.scale(3 / lengde) : fart);
 		e.syncVelocity = true;
 		if (e.getDeltaMovement().y > -0.1) e.resetFallDistance();
+		// En server kaster ellers ut spillere som svever i mer enn fire sekunder.
+		if (e instanceof ServerPlayer p) p.connection.resetFlyingTicks();
 	}
 }

@@ -25,8 +25,13 @@ public record Sikte(@Nullable BlockPos blokk, boolean vann, @Nullable String fei
 		return new Vec3(blokk.getX() + 0.5, blokk.getY() + 1, blokk.getZ() + 0.5);
 	}
 
+	/** Hodet kan henge etter kroppen på serveren, så bruk vinklene som følger med klikket. */
+	public static Vec3 blikk(Player spiller) {
+		return Vec3.directionFromRotation(spiller.getXRot(), spiller.getYRot());
+	}
+
 	public static Sikte finn(Level level, Player spiller) {
-		Vec3 øye = spiller.getEyePosition(), blikk = spiller.getViewVector(1);
+		Vec3 øye = spiller.getEyePosition(), blikk = blikk(spiller);
 		BlockHitResult treff = level.clip(new ClipContext(øye, øye.add(blikk.scale(LENGST)), ClipContext.Block.COLLIDER,
 			ClipContext.Fluid.ANY, spiller));
 		if (treff.getType() == HitResult.Type.MISS) return new Sikte(null, false, INGEN_MÅL);

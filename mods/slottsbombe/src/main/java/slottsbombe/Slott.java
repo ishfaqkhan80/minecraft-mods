@@ -10,7 +10,7 @@ import java.util.Random;
  */
 public final class Slott {
 	public enum Størrelse {
-		S(12, 27, 90), M(16, 34, 120), L(20, 43, 140);
+		S(12, 28, 90), M(16, 34, 120), L(20, 43, 140);
 
 		/** Fotavtrykket er 2 · halv + 1 på hver side. */
 		public final int halv;
@@ -151,6 +151,20 @@ public final class Slott {
 		return (-c + kjerneZ - kjerneHalv) / 2;
 	}
 
+	/** Raden der gitteret henger. */
+	public int portZ() {
+		return -c - 1;
+	}
+
+	/** Midten av hjørnetårnene i begge retninger, og radien deres. */
+	public int tårnMidt() {
+		return c;
+	}
+
+	public int tårnRadius() {
+		return r;
+	}
+
 	// ---- Delene ----
 
 	private void hjørnetårn() {
@@ -167,7 +181,8 @@ public final class Slott {
 					fjern(sx * (c - r), murhøyde + y, sz * c);
 					fjern(sx * c, murhøyde + y, sz * (c - r));
 				}
-				stige(sx * c, sz * (c + r - 1), 1, høyde, sz > 0 ? 0 : 2);
+				// Under et lavt telttak er det ikke plass til å stå, så der slutter stigen ved vektergangen.
+				stige(sx * c, sz * (c + r - 1), 1, tak == Tak.TELT ? murhøyde : høyde, sz > 0 ? 0 : 2);
 				tving(sx * c, murhøyde - 1, sz * c, Stoff.LYS_HENGER, 0, 1);
 				tving(sx * c, høyde - 1, sz * c, Stoff.LYS_HENGER, 0, 1);
 				if (tak == Tak.BRYSTVERN) tving(sx * (c + r - 1), høyde + 1, sz * c, Stoff.LYS, 0, 1);

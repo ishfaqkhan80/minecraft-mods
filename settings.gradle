@@ -19,3 +19,6 @@ file('mods').listFiles()?.sort()?.each { mappe ->
 	include "mods:${mappe.name}"
 	project(":mods:${mappe.name}").buildFileName = '../../gradle/mod.gradle'
 }
+
+// Prøver ferdige filer sammen. Se samspill/build.gradle.
+if (providers.gradleProperty('samspill').present) include 'samspill'

@@ -17,7 +17,8 @@ public final class Bane {
 	public static final int FLISER = 20;
 	/** Biter i lufta etter nedslaget, fra meteoren og bakken til sammen. */
 	public static final int MAKS_BITER = 220;
-	public static final float BLOKK = 1.25F;
+	public static final float BLOKK = 1.45F;
+	private static final float VARM = 4.4F, KALD = 1.15F;
 	private static final double SIDE = 45, OPP = 80, INNSLAG = 1;
 	private static final double TYNGDE = 0.04;
 	private static final Vector3f AKSE = new Vector3f(0.55F, 0.25F, 0.8F).normalize();
@@ -131,16 +132,21 @@ public final class Bane {
 		return (float) Math.toRadians(t <= 0 ? 6 * t : 6 * t + 12 * t * t / (2F * (Tid.SMELL - Tid.FALL)));
 	}
 
-	/** Meteoren tennes mykt i stedet for å dukke opp. */
-	public static float vokst(float tid) {
+	/** Lyset fra stjernen: tennes mykt i stedet for å dukke opp. */
+	public static float tent(float tid) {
 		return myk((tid - Tid.STJERNE) / 9);
+	}
+
+	/** Selve kloden kommer til syne inne i lyset. */
+	public static float vokst(float tid) {
+		return myk((tid - Tid.STJERNE - 2) / 20);
 	}
 
 	/** Den glødende kulen: følger meteoren, synker ned i krateret og kjølner der. */
 	public static float kjerneRadius(float tid) {
-		if (tid <= Tid.SMELL) return 3.45F * vokst(tid);
-		if (tid <= Tid.KJERNE) return 3.45F + (1.15F - 3.45F) * myk((tid - Tid.SMELL) / (Tid.KJERNE - Tid.SMELL));
-		return 1.15F * (1 - myk((tid - Tid.SPREKK) / 40));
+		if (tid <= Tid.SMELL) return VARM * vokst(tid);
+		if (tid <= Tid.KJERNE) return VARM + (KALD - VARM) * myk((tid - Tid.SMELL) / (Tid.KJERNE - Tid.SMELL));
+		return KALD * (1 - myk((tid - Tid.SPREKK) / 40));
 	}
 
 	public static Vector3d kjerne(int retning, float tid, double bunn, Vector3d ut) {

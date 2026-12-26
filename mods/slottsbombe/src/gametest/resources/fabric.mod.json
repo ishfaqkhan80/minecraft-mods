@@ -4,7 +4,7 @@
 	"version": "1.0.0",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-gametest": ["slottsbombe.SlottsbombeTest"],
+		"fabric-gametest": ["slottsbombe.SlottTest", "slottsbombe.SlottsbombeTest"],
 		"fabric-client-gametest": ["slottsbombe.SlottsbombeBilder"]
 	}
 }

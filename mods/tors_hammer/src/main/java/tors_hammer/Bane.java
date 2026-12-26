@@ -22,7 +22,8 @@ public record Bane(float treff, int hopp, double avstand, boolean bom, float lø
 
 	/** Regner ut tidspunktene fra avstanden. */
 	public static Bane lag(double avstand, boolean bom, int hopp, float løft, double returAvstand, int side) {
-		double d = Math.clamp(avstand, 0.05, Tid.REKKEVIDDE);
+		// Aldri under to blokker: selv med nesa mot veggen skal hammeren rekke å fly fra hånden.
+		double d = Math.clamp(avstand, 2, Tid.REKKEVIDDE);
 		float treff = Tid.KAST + Tid.FLUKT * (float) (1 - Math.sqrt(1 - d / Tid.REKKEVIDDE));
 		float retur = 10 + 10 * (float) Math.min(returAvstand / Tid.REKKEVIDDE, 1);
 		return new Bane(treff, hopp, d, bom, løft, retur, side);
@@ -100,8 +101,10 @@ public record Bane(float treff, int hopp, double avstand, boolean bom, float lø
 
 	/** Hvor hardt hammeren er ladet, fra 0 til 1. Brukes til glød, lyd og størrelse. */
 	public float ladning(float t) {
-		if (bom || t <= treff + Tid.HENG) return 0;
-		float p = Math.min((t - treff - Tid.HENG) / (topp() - treff - Tid.HENG), 1);
+		// Uten hopp er det kort vei til toppen, så da begynner ladningen allerede i treffet.
+		float lade = Math.max(topp() - treff - Tid.HENG, Tid.LADING);
+		if (bom || t <= topp() - lade) return 0;
+		float p = Math.min((t - topp() + lade) / lade, 1);
 		if (t <= topp()) return p * p;
 		float ut = Math.min((t - topp()) / 10, 1);
 		return (1 - ut) * (1 - ut);
@@ -109,9 +112,9 @@ public record Bane(float treff, int hopp, double avstand, boolean bom, float lø
 
 	/** Liten ved hånden og stor ute i verden, så den passer med hammeren spilleren holder. */
 	public float størrelse(float t) {
-		float ut = mykt((t - Tid.KAST) / 3);
-		float hjem = mykt((slutt() - t) / 4);
-		return 0.55F + 0.75F * Math.min(ut, hjem) + 0.35F * ladning(t);
+		float ut = mykt((t - Tid.KAST) / 4);
+		float hjem = mykt((slutt() - t) / 5);
+		return 0.5F + 1.1F * Math.min(ut, hjem) + 0.4F * ladning(t);
 	}
 
 	private static float mykt(float p) {

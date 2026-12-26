@@ -2,6 +2,7 @@ package @ID@;
 
 import modkjerne.Effekter;
 import modkjerne.Oppskrift;
+import modkjerne.Svar;
 import modkjerne.Utvidelse;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -20,9 +21,9 @@ public final class @KLASSE@ implements Utvidelse {
 		return new Item(egenskaper) {
 			@Override
 			public InteractionResult use(Level level, Player spiller, InteractionHand hånd) {
-				if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+				if (!(level instanceof ServerLevel server)) return Svar.VENT;
 				var effekt = new @KLASSE@Effekt(spiller.position(), o.seed() ^ level.getRandom().nextLong(), radius);
-				return Effekter.start(server, effekt) ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
+				return Effekter.start(server, effekt) ? InteractionResult.SUCCESS_SERVER : Svar.nei(spiller, spiller.getItemInHand(hånd));
 			}
 		};
 	}

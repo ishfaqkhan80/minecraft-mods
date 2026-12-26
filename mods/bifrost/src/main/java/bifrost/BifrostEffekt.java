@@ -3,6 +3,7 @@ package bifrost;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -14,6 +15,7 @@ import modkjerne.Show;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Ruller ut broen, følger dem som går på den, og løser den opp bak dem. */
-public final class BifrostEffekt extends Effekt {
+public final class BifrostEffekt extends Effekt implements Bro {
 	static final int MAKS_PER_SPILLER = 2;
 	static final int MAKS_PÅ_SERVEREN = 8;
 	private static final int MAKS_ENDRINGER = 40;
@@ -37,7 +39,6 @@ public final class BifrostEffekt extends Effekt {
 	private static final int GRUPPE = 4;
 	/** Lenger enn dette kan ingen falle under vernet. */
 	private static final int LENGSTE_FALL = 1200;
-	private static final List<BifrostEffekt> BROER = new ArrayList<>();
 
 	private final @Nullable Player eier;
 	private final Kurve kurve;
@@ -60,6 +61,8 @@ public final class BifrostEffekt extends Effekt {
 	private boolean betrådt;
 	private boolean haster;
 	private int sistPå;
+	/** Rader før denne kan løses opp. */
+	private int kant;
 
 	private static final class Gåer {
 		boolean påBroen;
@@ -67,40 +70,39 @@ public final class BifrostEffekt extends Effekt {
 		boolean vernet;
 	}
 
-	public BifrostEffekt(@Nullable Player eier, Kurve kurve, Byggeplan plan, long seed) {
+	BifrostEffekt(@Nullable Player eier, Kurve kurve, Byggeplan plan, long seed) {
 		this.eier = eier;
 		this.kurve = kurve;
 		this.plan = plan;
 		this.seed = seed;
 		løsner = new float[plan.rader()];
-		java.util.Arrays.fill(løsner, Float.POSITIVE_INFINITY);
+		Arrays.fill(løsner, Float.POSITIVE_INFINITY);
 		Vec3 a = kurve.punkt(0, 0), b = kurve.punkt(plan.rader(), 0);
 		område = new AABB(a, b).inflate(5, 8, 5);
 	}
 
 	// --- Spørsmål fra resten av modden ---
 
+	private static List<BifrostEffekt> alle() {
+		List<BifrostEffekt> ut = new ArrayList<>(SPILLVERDENEN.size());
+		for (Bro b : SPILLVERDENEN) if (b instanceof BifrostEffekt e) ut.add(e);
+		return ut;
+	}
+
 	static boolean erPlass(ServerLevel level) {
 		int n = 0;
-		for (BifrostEffekt e : BROER) if (e.level.getServer() == level.getServer() && !e.erBorte()) n++;
+		for (BifrostEffekt e : alle()) if (e.level.getServer() == level.getServer() && !e.erBorte()) n++;
 		return n < MAKS_PÅ_SERVEREN;
 	}
 
 	static boolean eies(ServerLevel level, BlockPos pos) {
-		for (BifrostEffekt e : BROER) if (e.level == level && e.mine.containsKey(pos.asLong())) return true;
+		for (BifrostEffekt e : alle()) if (e.level == level && e.mine.containsKey(pos.asLong())) return true;
 		return false;
-	}
-
-	/** Broen spilleren står på akkurat nå. */
-	static @Nullable BifrostEffekt under(Player p) {
-		for (BifrostEffekt e : BROER) if (e.level == p.level() && p.onGround() && e.erOver(p, -0.7, 1)) return e;
-		return null;
 	}
 
 	/** Skal fallskaden bort? Ja på broen, og så lenge Bifrost-vernet virker. */
 	static boolean verner(Player p) {
-		for (BifrostEffekt e : BROER) {
-			if (e.level != p.level()) continue;
+		for (BifrostEffekt e : alle()) {
 			Gåer g = e.gåere.get(p);
 			if (g != null && g.vernet || e.erOver(p, -1.2, 1.2)) return true;
 		}
@@ -110,19 +112,43 @@ public final class BifrostEffekt extends Effekt {
 	/** Fjerner en broblokk, eller gir den tilbake til en annen bro som også bruker ruten. Alt annet får stå. */
 	static boolean slipp(ServerLevel level, BlockPos pos, @Nullable BifrostEffekt fra) {
 		if (!level.isLoaded(pos) || !(level.getBlockState(pos).getBlock() instanceof BroBlokk)) return false;
-		for (BifrostEffekt e : BROER) {
+		for (BifrostEffekt e : alle()) {
 			if (e != fra && e.level == level && e.mine.containsKey(pos.asLong())) {
 				return level.setBlock(pos, Bifrost.blokk().medTopp(e.mine.get(pos.asLong())), BroBlokk.RASK);
 			}
 		}
-		return level.setBlock(pos, Blocks.AIR.defaultBlockState(), BroBlokk.RASK);
+		if (!level.setBlock(pos, Blocks.AIR.defaultBlockState(), BroBlokk.RASK)) return false;
+		// Broen holdt vannet tilbake. Nå skal det renne videre.
+		for (Direction d : Direction.values()) {
+			BlockPos ved = pos.relative(d);
+			if (!level.isLoaded(ved)) continue;
+			var væske = level.getFluidState(ved);
+			if (!væske.isEmpty()) level.scheduleTick(ved, væske.getType(), væske.getType().getTickDelay(level));
+		}
+		return true;
 	}
 
+	/** Svev som varer helt ned, uansett hvor høyt man er. Det lagres med spilleren, så det virker også når verdenen åpnes igjen. */
+	static void svevNed(Player p) {
+		int tid = 100 + (int) (Math.max(p.getY() - p.level().getMinY(), 0) * 2.2);
+		p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, tid, 0, true, false, true));
+	}
+
+	/** Spilleren logger ut. Når den kommer igjen, er broen borte. */
+	static void går(Player p) {
+		for (BifrostEffekt e : alle()) if (e.trengerVern(p)) svevNed(p);
+	}
+
+	public @Nullable Player eier() {
+		return eier;
+	}
+
+	@Override
 	public Kurve kurve() {
 		return kurve;
 	}
 
-	public Byggeplan plan() {
+	Byggeplan plan() {
 		return plan;
 	}
 
@@ -146,7 +172,7 @@ public final class BifrostEffekt extends Effekt {
 	@Override
 	protected void start() {
 		gjørPlass();
-		BROER.add(this);
+		SPILLVERDENEN.add(this);
 		sett(KLARE_RADER);
 		nr = Show.start(level, Bifrost.EFFEKT, sted(), seed, Tid.SLUTT, data(), List.of());
 		kjenner.addAll(PlayerLookup.around(level, sted(), Show.REKKEVIDDE));
@@ -157,8 +183,7 @@ public final class BifrostEffekt extends Effekt {
 	private void gjørPlass() {
 		if (eier == null) return;
 		int n = 1;
-		for (int i = BROER.size() - 1; i >= 0; i--) {
-			BifrostEffekt e = BROER.get(i);
+		for (BifrostEffekt e : alle().reversed()) {
 			if (e.eier == eier && !e.erBorte() && ++n > MAKS_PER_SPILLER) e.haster = true;
 		}
 	}
@@ -180,19 +205,27 @@ public final class BifrostEffekt extends Effekt {
 		planlegg();
 		fjern();
 		if (alder % 20 == 10) visForNye();
-		return alder < LENGSTE_FALL && (!erBorte() || gåere.values().stream().anyMatch(g -> g.vernet));
+		if (alder % 10 == 5) tettHull();
+		return alder < LENGSTE_FALL && (!erBorte() || gåere.values().stream().anyMatch(g -> g.påBroen || g.vernet));
 	}
 
 	@Override
 	protected void avslutt() {
-		// Lukkes verdenen, skal ingen usynlige blokker bli igjen. Det som ikke er lastet, rydder blokken selv.
+		// Når broen er løst opp på vanlig vis, trenger ingen dette. Det gjelder når verdenen lukkes eller noe går galt.
+		Set<Player> spillere = new HashSet<>(gåere.keySet());
+		spillere.addAll(level.players());
+		for (Player p : spillere) if (trengerVern(p)) svevNed(p);
+		// Ingen usynlige blokker skal bli igjen. Det som ikke er lastet, rydder blokken selv.
 		long[] igjen = mine.keySet().toLongArray();
 		mine.clear();
 		for (long pos : igjen) slipp(level, BlockPos.of(pos), this);
-		BROER.remove(this);
-		gåere.forEach((p, g) -> {
-			if (g.vernet) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200, 0, true, false, true));
-		});
+		SPILLVERDENEN.remove(this);
+	}
+
+	private boolean trengerVern(Player p) {
+		if (p.level() != level || !p.isAlive() || p.isSpectator() || p.getAbilities().flying) return false;
+		Gåer g = gåere.get(p);
+		return g != null && (g.påBroen || g.vernet) || erOver(p, -1.2, 4);
 	}
 
 	private void sett(int tilRad) {
@@ -207,6 +240,16 @@ public final class BifrostEffekt extends Effekt {
 			level.scheduleTick(p.pos(), Bifrost.blokk(), BroBlokk.SJEKK);
 			mine.put(p.pos().asLong(), p.topp());
 			n++;
+		}
+	}
+
+	/** Angrer noen en blokk som sto gjennom broen, blir det luft der. Båndet ser helt ut, så da må det bære også. */
+	private void tettHull() {
+		for (var e : mine.long2IntEntrySet()) {
+			BlockPos pos = BlockPos.of(e.getLongKey());
+			if (!level.isLoaded(pos) || !level.getBlockState(pos).isAir()) continue;
+			level.setBlock(pos, Bifrost.blokk().medTopp(e.getIntValue()), BroBlokk.RASK);
+			level.scheduleTick(pos, Bifrost.blokk(), BroBlokk.SJEKK);
 		}
 	}
 
@@ -227,9 +270,7 @@ public final class BifrostEffekt extends Effekt {
 		kant = bakerst != Integer.MAX_VALUE ? bakerst - AVSTAND : betrådt && alder - sistPå > 20 ? plan.rader() : 0;
 	}
 
-	private int kant;
-
-	/** Bifrost-vernet: den som faller av eller mister broen, svever ned. Én gang per bro. */
+	/** Bifrost-vernet: den som faller av, svever ned én gang per bro. Den som mister broen under seg, svever alltid ned. */
 	private void vern(Player p, Gåer g) {
 		boolean trygg = p.isInWater() || p.getAbilities().flying || p.isFallFlying() || p.isPassenger();
 		if (trygg || p.onGround() && !erOver(p, -0.7, 1)) {
@@ -237,8 +278,9 @@ public final class BifrostEffekt extends Effekt {
 			g.vernet = false;
 			return;
 		}
+		double s = kurve.s(p.getX(), p.getZ());
 		if (p.onGround()) g.vernet = false;
-		else if (g.påBroen && !g.brukt && p.getY() < kurve.høyde(kurve.s(p.getX(), p.getZ())) - 0.8 && !erOver(p, -0.7, 4)) {
+		else if (g.påBroen && !g.vernet && (!g.brukt || s < fjernet) && p.getY() < kurve.høyde(s) - 0.8 && !erOver(p, -0.7, 4)) {
 			g.brukt = g.vernet = true;
 			p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, true, false, true));
 		}
@@ -289,12 +331,20 @@ public final class BifrostEffekt extends Effekt {
 		}
 	}
 
-	/** Er spilleren over en rad som fortsatt finnes? Høyden måles fra båndet. */
+	/** Er føttene mellom fra og til over en rad som fortsatt finnes? */
 	private boolean erOver(Player p, double fra, double til) {
-		double s = kurve.s(p.getX(), p.getZ());
-		if (s < fjernet - 0.3 || s > plan.rader() + 0.8 || Math.abs(kurve.side(p.getX(), p.getZ())) > Kurve.HALV_BREDDE + 0.7) return false;
-		double y = p.getY() - kurve.høyde(s);
-		return y >= fra && y <= til && !erBorte();
+		double y = over(p);
+		return y >= fra && y <= til;
+	}
+
+	@Override
+	public boolean bærer(double s) {
+		return !erBorte() && s > fjernet - 0.3 && s < plan.rader() + 0.8;
+	}
+
+	@Override
+	public ServerLevel verden() {
+		return level;
 	}
 
 	// --- Skjermen ---

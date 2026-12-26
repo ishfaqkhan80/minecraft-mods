@@ -2,8 +2,13 @@ package modkjerne;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Vex;
+import net.minecraft.world.entity.monster.piglin.Piglin;
+import net.minecraft.world.entity.npc.Npc;
 import net.minecraft.world.entity.player.Player;
 import org.jspecify.annotations.Nullable;
 
@@ -16,14 +21,19 @@ public final class Vern {
 		return e instanceof LivingEntity l && l.isAlive() && !(e instanceof Player) && e instanceof Enemy && !harEier(e);
 	}
 
-	/** Monstre, og andre dyr spilleren selv har angrepet eller som angriper spilleren. */
+	/**
+	 * Monstre, og alt som angriper spilleren akkurat nå. Aldri spillere, kjæledyr, landsbyboere eller noe med navnelapp.
+	 * Rolige endermenn, pigliner og andre nøytrale monstre er fredet til de blir sinte.
+	 */
 	public static boolean erMål(Entity e, @Nullable Player spiller) {
-		if (erFiende(e)) return true;
-		return spiller != null && e instanceof LivingEntity l && l.isAlive() && !(e instanceof Player) && !harEier(e)
-			&& (spiller.getLastHurtMob() == l || spiller.getLastHurtByMob() == l);
+		if (!(e instanceof LivingEntity l) || !l.isAlive() || e instanceof Player || e instanceof Npc) return false;
+		if (e.hasCustomName() || harEier(e)) return false;
+		if (spiller != null && e instanceof Mob m && m.getTarget() == spiller) return true;
+		return erFiende(e) && !(e instanceof NeutralMob) && !(e instanceof Piglin);
 	}
 
+	/** En vex eies av evokeren som tilkalte den, og er ikke noe kjæledyr. */
 	public static boolean harEier(Entity e) {
-		return e instanceof OwnableEntity o && o.getOwnerReference() != null;
+		return e instanceof OwnableEntity o && !(e instanceof Vex) && o.getOwnerReference() != null;
 	}
 }
